@@ -29,6 +29,15 @@
       ]
     },
     {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    },
+    {
       "source": "/app/(sw.js|app.js|config.js)",
       "headers": [
         {

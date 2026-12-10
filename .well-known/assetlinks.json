@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.barchata.social",
+      "sha256_cert_fingerprints": [
+        "60:EA:03:35:63:4B:BC:CC:22:58:E0:AD:41:A8:E3:88:0C:35:3D:E5:F4:DC:F6:DE:20:4B:05:35:03:89:40:19"
+      ]
+    }
+  }
+]
