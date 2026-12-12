@@ -92,5 +92,12 @@
       "source": "/app/:path((?!.*\\.).*)",
       "destination": "/app"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/bartv/:id",
+      "destination": "https://biz.barchata.com/tv?watch=:id",
+      "permanent": false
+    }
   ]
 }
