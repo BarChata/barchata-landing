@@ -330,8 +330,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .pc{padding:22px;display:flex;flex-direction:column}
 .pc h3{font-size:18px}.pc .o{font-size:13.5px;color:var(--o);font-weight:600;margin:3px 0 14px}
 .pc .pr{font-family:'DM Sans',system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.pc .pr small{font-size:15px;color:var(--t3);font-weight:500}
-.pc .bl{font-size:12.5px;font-weight:600;color:var(--good);height:0;opacity:0;overflow:hidden;transition:all .3s}
-.annual .pc .bl{height:20px;opacity:1}
+.pc .bl{font-size:12.5px;line-height:1.5;font-weight:600;color:var(--good);max-height:0;opacity:0;overflow:hidden;transition:max-height .3s,opacity .3s}
+.annual .pc .bl{max-height:4.5em;opacity:1}
+.pc .bl span{white-space:nowrap}
 .pc .su{font-size:12.5px;color:var(--t3);margin:4px 0 14px;min-height:34px}
 .pc ul{list-style:none;display:grid;gap:8px;font-size:13.5px;color:var(--t2)}
 .pc li{position:relative;padding-left:22px}.pc li::before{content:"✓";position:absolute;left:0;color:var(--good);font-weight:800}
@@ -731,7 +732,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
  function renderPrices(anim){document.getElementById('pg').classList.toggle('annual',mode==='y');
   ['starter','pro','elite'].forEach(function(k){var m=P[k],y=Math.round(m*(1-P.disc/100)*100)/100,to=mode==='y'?y:m,el=document.querySelector('[data-pp="'+k+'"]'),from=parseFloat(el.textContent.replace(/[^0-9.]/g,''))||m;
    if(anim&&!RM){var t0=null;(function st(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/500),v=from+(to-from)*(1-Math.pow(1-p,3));el.textContent=money(p<1?Math.round(v):to);if(p<1)requestAnimationFrame(st)})(performance.now())}else el.textContent=money(to);
-   document.querySelector('[data-bl="'+k+'"]').textContent='Billed '+money(Math.round(y*12*100)/100)+' yearly · save '+money(Math.round((m-y)*12*100)/100)})}
+   var bl=document.querySelector('[data-bl="'+k+'"]'),b1=document.createElement('span'),b2=document.createElement('span');b1.textContent='Billed '+money(Math.round(y*12*100)/100)+' yearly';b2.textContent='save '+money(Math.round((m-y)*12*100)/100);bl.textContent='';bl.appendChild(b1);bl.appendChild(document.createTextNode(' · '));bl.appendChild(b2)})}
  var pl=tog.querySelector('.pl');
  function placePill(){var b=tog.querySelector('[aria-pressed="true"]');pl.style.width=b.offsetWidth+'px';pl.style.transform='translateX('+(b.offsetLeft-4)+'px)'}
  tog.querySelectorAll('button').forEach(function(b){b.onclick=function(){mode=b.dataset.b;tog.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});placePill();renderPrices(true)}});
