@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activate BarChata Founders</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F27D26">
+<link rel="icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--orange:#F27D26;--bg:#121016;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--text:#F7F3EE;--muted:#BDB5AC}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh}
+.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(700px 420px at 50% 110%,rgba(214,112,36,.35),transparent 70%),radial-gradient(520px 420px at 100% 0%,rgba(176,86,24,.35),transparent 70%)}
+.wrap{max-width:560px;margin:0 auto;padding:0 20px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;text-decoration:none;color:inherit;letter-spacing:-.01em}
+.brand img{width:32px;height:32px}
+.brand b{color:var(--orange);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;margin-top:18px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.2em;color:var(--orange);text-transform:uppercase}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:10px}
+h1 span{color:var(--orange)}
+p{color:var(--muted);margin-top:10px;font-size:16px}
+.rows{margin-top:20px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;font-size:15px}
+.row+.row{border-top:1px solid var(--line)}
+.row span:first-child{color:var(--muted)}
+.row span:last-child{font-weight:600;text-align:right}
+ul{list-style:none;margin-top:18px}
+li{display:flex;gap:12px;padding:6px 0;font-size:15px}
+li svg{flex:none;width:20px;height:20px;margin-top:1px}
+.btn{display:block;width:100%;margin-top:22px;background:var(--orange);color:#fff;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;text-align:center;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:default}
+.small{font-size:13px;color:var(--muted);margin-top:12px;text-align:center}
+.err{color:#FF8A80}
+.hidden{display:none}
+footer{padding:30px 0 40px;color:var(--muted);font-size:14px;text-align:center}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <nav><a class="brand" href="/"><img src="/assets/founders/mark.png" alt=""><span>Bar<b>Chata</b></span></a></nav>
+
+  <div class="card" id="loading"><p>Loading your Founders spot…</p></div>
+
+  <div class="card hidden" id="ready">
+    <div class="eyebrow">BarChata Founders</div>
+    <h1>Activate <span id="spot"></span></h1>
+    <p id="bizLine"></p>
+    <div class="rows">
+      <div class="row"><span>Plan</span><span>BarChata Founders</span></div>
+      <div class="row"><span>Price</span><span>$250/month per location</span></div>
+      <div class="row"><span>First charge</span><span id="firstCharge"></span></div>
+    </div>
+    <ul>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Everything in Pro, with 5,000 Hearts every month</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>BarStock AI, 60 scans a month</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>BarTV Screens on up to 3 TVs, and BarTV Arena</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Setup fee waived · your $250 price stays while you're subscribed</span></li>
+    </ul>
+    <button class="btn" id="go">Continue to secure checkout</button>
+    <p class="small" id="trialNote"></p>
+    <p class="small err hidden" id="goErr"></p>
+  </div>
+
+  <div class="card hidden" id="done">
+    <div class="eyebrow">BarChata Founders</div>
+    <h1>You're <span>activated.</span></h1>
+    <p id="doneText">Welcome to BarChata Founders. Your plan switches on within a minute. Our team will help you set up your loyalty program, BarTV and BarStock AI.</p>
+    <a class="btn" href="https://biz.barchata.com/venue/overview">Open BarChata Biz</a>
+  </div>
+
+  <div class="card hidden" id="closed">
+    <div class="eyebrow">BarChata Founders</div>
+    <h1 id="closedTitle">We can't activate this link</h1>
+    <p id="closedText"></p>
+    <a class="btn" href="mailto:hello@barchata.com?subject=Founders%20activation">Email hello@barchata.com</a>
+  </div>
+
+  <footer>© BarChata Corp · <a href="/founders">Founders offer</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer>
+</div>
+
+<script>
+var FN='https://gsnxtstesvysesgbxnwr.supabase.co/functions/v1/founders-checkout';
+var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdzbnh0c3Rlc3Z5c2VzZ2J4bndyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5NTMyMzEsImV4cCI6MjA5MjUyOTIzMX0.7Ub-Dni3w2TYzuwmUnRfm31CgCpZxXnF69VzBHRX29Q';
+var q=new URLSearchParams(location.search), t=(q.get('t')||'').replace(/[^A-Za-z0-9_-]/g,'');
+function show(id){['loading','ready','done','closed'].forEach(function(x){document.getElementById(x).classList.toggle('hidden',x!==id);});}
+function call(action){
+  return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},body:JSON.stringify({action:action,t:t})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok&&!j.state)throw j;return j;});});
+}
+function closed(msg, title){
+  document.getElementById('closedText').textContent=msg||"This link isn't valid. Ask us for a new one.";
+  if(title)document.getElementById('closedTitle').textContent=title;
+  show('closed');
+}
+if(q.get('done')==='1'){ show('done'); }
+else if(!t){ closed("This page needs the link from your Founders email."); }
+else {
+  call('info').then(function(i){
+    if(i.state==='active'){ show('done'); document.getElementById('doneText').textContent='Founders spot #'+i.spot_no+' for '+i.business_name+' is already active. Thank you for being one of our first 100.'; return; }
+    if(i.state!=='ready'){ closed(i.error); return; }
+    document.getElementById('spot').textContent='Founder #'+i.spot_no;
+    document.getElementById('bizLine').textContent='For '+(i.venue_name||i.business_name)+'.';
+    document.getElementById('firstCharge').textContent=i.first_charge;
+    document.getElementById('trialNote').textContent = i.first_charge==='Today'
+      ? 'You’ll be charged $250 today, then monthly. Cancel any time from Biz → Billing.'
+      : 'Your card is saved today and nothing is charged until January 1, 2027. Everything switches on right away.';
+    show('ready');
+  }).catch(function(e){ closed(e&&e.error); });
+  document.getElementById('go').addEventListener('click',function(){
+    var b=this; b.disabled=true; b.textContent='Opening checkout…';
+    var err=document.getElementById('goErr'); err.classList.add('hidden');
+    call('checkout').then(function(r){
+      if(r.url){ location.href=r.url; return; }
+      if(r.state&&r.state!=='ready'){ closed(r.error); return; }
+      throw r;
+    }).catch(function(e){
+      b.disabled=false; b.textContent='Continue to secure checkout';
+      err.textContent=(e&&e.error)||'Checkout didn’t open. Please try again.'; err.classList.remove('hidden');
+    });
+  });
+}
+</script>
+</body>
+</html>
