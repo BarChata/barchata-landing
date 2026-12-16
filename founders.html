@@ -194,11 +194,11 @@ document.getElementById('f').addEventListener('submit',function(e){
       document.getElementById('formBox').style.display='none';
       var d=document.getElementById('done'); d.style.display='block';
       if(r.status==='waitlist'){
-        document.getElementById('doneNum').textContent='Waitlist #'+r.waitlist_no;
+        document.getElementById('doneNum').textContent='Waitlist';
         document.getElementById('doneTitle').textContent='All 100 spots are taken.';
         document.getElementById('doneText').textContent="You're on the waitlist. If a reserved spot isn't activated by January 7, it goes to the next business in line. Check your email for updates.";
       } else {
-        document.getElementById('doneNum').textContent='Founder #'+r.spot_no;
+        document.getElementById('doneNum').textContent='Founder';
         document.getElementById('doneTitle').textContent=r.already?"You've already reserved this spot.":"You're in. Your spot is saved.";
         document.getElementById('doneText').textContent="No payment today. Our team will contact you before January 1, 2027 to switch on your Founders plan. Your spot is held until January 7, 2027.";
       }

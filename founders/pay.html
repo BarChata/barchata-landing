@@ -106,9 +106,9 @@ if(q.get('done')==='1'){ show('done'); }
 else if(!t){ closed("This page needs the link from your Founders email."); }
 else {
   call('info').then(function(i){
-    if(i.state==='active'){ show('done'); document.getElementById('doneText').textContent='Founders spot #'+i.spot_no+' for '+i.business_name+' is already active. Thank you for being one of our first 100.'; return; }
+    if(i.state==='active'){ show('done'); document.getElementById('doneText').textContent='Your Founders plan for '+i.business_name+' is already active. Thank you for being a BarChata Founder.'; return; }
     if(i.state!=='ready'){ closed(i.error); return; }
-    document.getElementById('spot').textContent='Founder #'+i.spot_no;
+    document.getElementById('spot').textContent='your Founders plan';
     document.getElementById('bizLine').textContent='For '+(i.venue_name||i.business_name)+'.';
     document.getElementById('firstCharge').textContent=i.first_charge;
     document.getElementById('trialNote').textContent = i.first_charge==='Today'
