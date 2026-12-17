@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BarChata Founders · First 100 only</title>
-<meta name="description" content="Be one of BarChata's first 100. Everything in Pro plus every add-on for $250/month per location, price locked. Launches January 1, 2027 in Canada.">
+<meta name="description" content="Be one of BarChata's first 100. Everything in Pro plus every add-on for $250/month per location, price locked. First 100 business locations in Canada, first come, first served.">
 <meta property="og:title" content="BarChata Founders · First 100 only">
-<meta property="og:description" content="Everything in Pro plus every add-on for $250/month per location. Launches January 1, 2027.">
+<meta property="og:description" content="Everything in Pro plus every add-on for $250/month per location. First 100 only, first come, first served.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://barchata.com/founders">
 <meta property="og:image" content="https://barchata.com/assets/founders/og.jpg">
@@ -91,7 +91,7 @@ footer a{text-decoration:none}
   <section class="hero">
     <div class="eyebrow">Founders offer · First 100 only</div>
     <h1>Be one of our <span>first 100.</span></h1>
-    <p class="sub">Launches January 1, 2027 · Canada · Any business, any type: bars, restaurants, salons, gyms, shops and services.</p>
+    <p class="sub">First come, first served · Canada · Any business, any type: bars, restaurants, salons, gyms, shops and services.</p>
     <div class="left" id="left" hidden><span class="pulse"></span><span id="leftText"></span></div>
   </section>
 
@@ -109,7 +109,7 @@ footer a{text-decoration:none}
         <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>BarStock AI</b> <span class="m">· count your inventory from photos, 60 scans a month</span></span></li>
         <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>BarTV Screens</b> <span class="m">· your promos on up to 3 TVs</span></span></li>
         <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>BarTV Arena</b> <span class="m">· live games and trivia for your guests</span></span></li>
-        <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Founding Venue badge</b> <span class="m">· numbered, shown on your BarChata page</span></span></li>
+        <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#F27D26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Founding Venue badge</b> <span class="m">· shown on your BarChata page</span></span></li>
       </ul>
     </div>
   </div>
@@ -117,7 +117,7 @@ footer a{text-decoration:none}
   <section class="card form" id="reserve">
     <div id="formBox">
       <h2>Reserve your spot</h2>
-      <p class="lead">No payment today. We'll contact you before January 1 to switch it on.</p>
+      <p class="lead">No payment today. We'll contact you to switch it on.</p>
       <form id="f" novalidate>
         <div class="fields">
           <div class="full"><label for="biz">Business name</label><input id="biz" name="biz" maxlength="120" autocomplete="organization" required></div>
@@ -151,8 +151,8 @@ footer a{text-decoration:none}
     <h2>The fine print</h2>
     <ul>
       <li>Open to the first 100 business locations in Canada. One spot per location, up to 3 locations per owner.</li>
-      <li>$250 per month, per location, before applicable taxes. Billing starts when your Founders plan is switched on, from January 1, 2027.</li>
-      <li>Reserved spots are held until January 7, 2027. A spot that isn't activated by then goes to the next business on the waitlist.</li>
+      <li>$250 per month, per location, before applicable taxes. Nothing is charged until your Founders plan is switched on.</li>
+      <li>Spots are first come, first served. A reserved spot that isn't activated may be released to the next business on the waitlist.</li>
       <li>Your $250 price stays the same for as long as your subscription stays active. If you cancel, or your account is unpaid for more than 30 days, the Founders price ends and the spot isn't reopened.</li>
       <li>Includes Pro plan features with 5,000 Hearts monthly, BarStock AI (60 scans a month), BarTV Screens (3 TVs) and BarTV Arena. Extra scans, extra TVs, hardware, Pulse Intelligence, BAAM and Enterprise services are not included.</li>
       <li>Can't be combined with the annual billing discount or the referral free month.</li>
@@ -196,11 +196,11 @@ document.getElementById('f').addEventListener('submit',function(e){
       if(r.status==='waitlist'){
         document.getElementById('doneNum').textContent='Waitlist';
         document.getElementById('doneTitle').textContent='All 100 spots are taken.';
-        document.getElementById('doneText').textContent="You're on the waitlist. If a reserved spot isn't activated by January 7, it goes to the next business in line. Check your email for updates.";
+        document.getElementById('doneText').textContent="You're on the waitlist. If a spot opens up, it goes to the next business in line. Check your email for updates.";
       } else {
         document.getElementById('doneNum').textContent='Founder';
         document.getElementById('doneTitle').textContent=r.already?"You've already reserved this spot.":"You're in. Your spot is saved.";
-        document.getElementById('doneText').textContent="No payment today. Our team will contact you before January 1, 2027 to switch on your Founders plan. Your spot is held until January 7, 2027.";
+        document.getElementById('doneText').textContent="No payment today. Our team will contact you to switch on your Founders plan.";
       }
       if(typeof r.spots_left==='number') showLeft(r.spots_left);
     })
