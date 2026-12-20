@@ -14,6 +14,11 @@
  * check in, join offer, what's live on BarTV (Play now), specials running now, Hearts progress and rewards, menu,
  * Wi-Fi, what's coming up, and at the end of the night a ride home and "How was tonight?". Sections only show when
  * the business has them; their order follows the time of day.
+ *
+ * Gifts (Dec 19, 2026): barchata.com/gift lets a signed-in member send a food or drink gift with their Hearts at a
+ * business (one of its rewards) to anyone - they share the link themselves (text, WhatsApp, email). barchata.com/g/<code>
+ * is the friend's gift: no account needed, a QR to show the business, which redeems it on the BarChata register.
+ * Unused gifts expire after 90 days and the Hearts go back to the sender. Server: gift_* functions.
  */
 (function () {
   const cfg = window.BC_CONFIG || {};
@@ -63,7 +68,7 @@
       const v = JSON.parse(localStorage.getItem(RETURN) || 'null');
       if (!v) return null;
       localStorage.removeItem(RETURN);
-      return Date.now() - v.at < 30 * 60 * 1000 && /^\/play(\/[A-Za-z0-9]{6})?$/.test(v.path) ? v.path : null;
+      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift)$/.test(v.path) ? v.path : null;
     } catch (e) { return null; }
   }
 
@@ -1236,6 +1241,7 @@
       '<h1>Hi ' + esc(handle || 'there') + '</h1><p class="sub">Scan a venue\'s BarChata QR code to check in and earn Hearts.</p><div class="gap"></div>' +
       installBanner() +
       '<div class="card"><div class="muted">YOUR HEARTS</div><div class="hearts"><span class="n">' + hearts.toLocaleString() + '</span><span class="muted">Hearts</span></div></div><div class="gap"></div>' +
+      '<a class="card gift-home" href="/gift" data-link><span class="gift-badge sm">' + GIFT + '</span><span><b>Send a gift</b><small>Treat a friend to a drink or a bite with your Hearts</small></span><span class="chev">›</span></a><div class="gap"></div>' +
       (code
         ? '<div class="card"><h2>My BarCode</h2><p class="muted" style="margin:4px 0 12px">' + esc(code) + ' · friends scan this to find you on BarChata</p><div class="qr">' + qrSvg('https://barchata.com/u/' + encodeURIComponent(code.replace(/^@/, ''))) + '</div></div><div class="gap"></div>'
         : '<div class="card"><h2>Choose your BarCode</h2><p class="muted" style="margin:4px 0 12px">Your BarCode is your @name. Friends use it to find you, and it shows on every check-in.</p>' +
@@ -1351,6 +1357,137 @@
       '</div>');
   }
 
+
+  // ------------------------------------------------------------------ gifts (Dec 19, 2026)
+  const HEART = '<svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.2 4.5 6 4.5c2.2 0 3.6 1.2 4.4 2.4.3.4.9.4 1.2 0 .8-1.2 2.2-2.4 4.4-2.4 3.8 0 5.6 3.9 4 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+  const GIFT = '<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
+  const giftCodeFromPath = () => { const m = location.pathname.match(/^\/g\/([A-Za-z0-9-]{8,12})\/?$/i); return m ? m[1].toUpperCase() : null; };
+  const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  const nHearts = (n) => Number(n || 0).toLocaleString('en-CA');
+  const venueImg = (v) => '<div class="img"' + (v.logo_url || v.cover_image ? ' style="background-image:url(\'' + esc(v.logo_url || v.cover_image) + '\')">' : '>' + initial(v.name)) + '</div>';
+
+  // The friend's gift page: no account needed.
+  async function viewGift(code) {
+    loading();
+    const { data: g, error } = await sb.rpc('gift_public', { p_code: code });
+    if (error || !g || g.status === 'not_found') {
+      render(header() + '<div class="center"><div class="gift-badge off">' + GIFT + '</div><h1>Gift not found</h1><p class="sub">Check the link you were sent. A gift code looks like <b>GXK4-9TPM</b>.</p>' +
+        '<div class="stack" style="width:100%"><a class="btn secondary" href="/app" data-link>Go to BarChata</a></div></div>');
+      return;
+    }
+    const v = g.venue || {};
+    const place = '<div class="card gift-place"><div class="venue">' + venueImg(v) + '<div><div class="name">' + esc(v.name) + '</div><div class="muted">' + esc([v.address, v.city].filter(Boolean).join(', ')) + '</div></div></div>' +
+      (v.address ? '<a class="btn secondary" style="height:44px;margin-top:12px" target="_blank" rel="noopener" href="https://maps.google.com/?q=' + encodeURIComponent([v.name, v.address, v.city].filter(Boolean).join(', ')) + '">Directions</a>' : '') + '</div>';
+    const what = '<div class="gift-card"><div class="gift-badge">' + GIFT + '</div><div class="gift-what">' + esc(g.title) + '</div>' +
+      (g.description ? '<div class="muted">' + esc(g.description) + '</div>' : '') +
+      (g.message ? '<blockquote class="gift-note">“' + esc(g.message) + '”<span>— ' + esc(g.from) + '</span></blockquote>' : '') + '</div>';
+    let body;
+    if (g.status === 'active') {
+      body = '<div class="card gift-show"><h2>Show this at ' + esc(v.name) + '</h2><p class="muted" style="margin:4px 0 14px">Staff scan the QR, or type the code.</p>' +
+        '<div class="qr">' + qrSvg('https://barchata.com/g/' + g.code) + '</div><div class="gift-code">' + esc(g.code) + '</div>' +
+        '<p class="muted">Use it by ' + fmtDay(g.expires_at) + '. One time only.</p></div>';
+    } else {
+      const why = g.status === 'redeemed' ? 'This gift was used' + (g.redeemed_at ? ' on ' + fmtDay(g.redeemed_at) : '') + '. Cheers!'
+        : g.status === 'expired' ? 'This gift expired on ' + fmtDay(g.expires_at) + '.'
+          : 'This gift was cancelled by ' + esc(g.from) + '.';
+      body = '<div class="card gift-ended"><b>' + why + '</b></div>';
+    }
+    render(header() +
+      '<p class="gift-kicker">A gift from ' + esc(g.from) + '</p><h1>' + esc(g.to) + ', this one\'s on ' + esc(g.from) + '</h1><div class="gap"></div>' +
+      what + '<div class="gap"></div>' + body + '<div class="gap"></div>' + place +
+      '<p class="legal">Paid for with ' + esc(g.from) + '\'s BarChata Hearts. Alcohol is for guests of legal drinking age; the business may check ID.</p>' +
+      '<div class="card gift-join"><b>Earn your own Hearts</b><p class="muted" style="margin:4px 0 12px">Check in at bars and restaurants with BarChata, earn Hearts and send gifts back.</p><a class="btn" href="/join" data-link>Join BarChata free</a></div>' +
+      appBanner());
+  }
+
+  // Send a gift: pick a business where you have Hearts, one of its rewards, who it's for.
+  async function viewSendGift(session, picked) {
+    loading();
+    const [{ data: places, error }, { data: mine }] = await Promise.all([sb.rpc('gift_places'), sb.rpc('gift_mine')]);
+    if (error) { render(header() + '<div class="center"><h1>Something went wrong</h1><p class="sub">' + esc(error.message) + '</p><a class="btn secondary" href="/gift" data-link>Try again</a></div>'); return; }
+    const list = places || [];
+    const place = picked ? list.find((p) => p.venue_id === picked) : list.length === 1 ? list[0] : null;
+    let main;
+    if (!list.length) {
+      main = '<div class="card"><h2>No Hearts to gift yet</h2><p class="muted" style="margin-top:6px">Gifts come from Hearts you\'ve earned at a business that has rewards. Check in, scan receipts and earn Hearts first.</p></div>';
+    } else if (!place) {
+      main = '<h2 style="margin-bottom:10px">Where is the gift for?</h2><div class="stack">' + list.map((p) =>
+        '<button class="card gift-pick" data-place="' + esc(p.venue_id) + '"><div class="venue">' + venueImg(p) + '<div style="text-align:left"><div class="name">' + esc(p.name) + '</div><div class="muted">' + esc(p.city || '') + '</div></div></div>' +
+        '<span class="gift-h">' + HEART + nHearts(p.hearts) + '</span></button>').join('') + '</div>';
+    } else {
+      main = (list.length > 1 ? '<button class="btn ghost" data-place="" style="width:auto;padding:0">‹ All places</button>' : '') +
+        '<div class="card"><div class="venue">' + venueImg(place) + '<div><div class="name">' + esc(place.name) + '</div><div class="muted">You have ' + HEART + nHearts(place.hearts) + ' Hearts here</div></div></div></div><div class="gap"></div>' +
+        '<form id="gf" class="stack"><h2>Pick the gift</h2><div class="stack">' + place.rewards.map((r, i) =>
+          '<label class="gift-opt' + (r.can_send ? '' : ' off') + '"><input type="radio" name="rw" value="' + esc(r.id) + '"' + (r.can_send ? '' : ' disabled') + (i === place.rewards.findIndex((x) => x.can_send) ? ' checked' : '') + '>' +
+          '<span><b>' + esc(r.title) + '</b>' + (r.description ? '<small>' + esc(r.description) + '</small>' : '') + (r.can_send ? '' : '<small>Needs ' + nHearts(r.hearts_cost - place.hearts) + ' more Hearts</small>') + '</span>' +
+          '<em>' + HEART + nHearts(r.hearts_cost) + '</em></label>').join('') + '</div>' +
+        '<div class="field"><label for="gto">Who is it for?</label><input id="gto" maxlength="60" autocomplete="off" placeholder="Their first name"></div>' +
+        '<div class="field"><label for="gmsg">A note (optional)</label><textarea id="gmsg" maxlength="200" rows="3" placeholder="Happy birthday! First round is on me."></textarea></div>' +
+        '<p class="err" id="ge"></p><button class="btn" id="gsend">' + GIFT + ' Send the gift</button>' +
+        '<p class="muted" style="text-align:center">The Hearts come off now. You get a link to text, WhatsApp or email them. Unused after 90 days? Your Hearts come back.</p></form>';
+    }
+    const gifts = (mine || []).slice(0, 20);
+    const pill = (st) => '<span class="pill gift-st ' + st + '">' + ({ active: 'Waiting', redeemed: 'Used', expired: 'Expired', cancelled: 'Cancelled' }[st] || st) + '</span>';
+    const sent = gifts.length ? '<div class="gap"></div><div class="card"><h2 style="margin-bottom:6px">Gifts you sent</h2>' + gifts.map((g) =>
+      '<div class="row"><div><div class="t">' + esc(g.title) + ' for ' + esc(g.to) + '</div><div class="muted">' + esc(g.venue && g.venue.name) + ' · ' + fmtDay(g.created_at) + '</div></div>' +
+      '<div class="gift-row-act">' + pill(g.status) + (g.status === 'active' ? '<button class="linkbtn" data-share="' + esc(g.url) + '" data-to="' + esc(g.to) + '" data-title="' + esc(g.title) + '">Share</button><button class="linkbtn danger" data-cancel="' + esc(g.code) + '">Cancel</button>' : '') + '</div></div>').join('') + '</div>' : '';
+    render(header('<a class="iconbtn" href="/app" data-link aria-label="Home">‹</a>') +
+      '<h1>Send a gift</h1><p class="sub">Treat a friend to a drink or a bite with your Hearts. They don\'t need the app.</p><div class="gap"></div>' + main + sent + appBanner());
+
+    document.querySelectorAll('[data-place]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); viewSendGift(session, b.dataset.place || null); }; });
+    document.querySelectorAll('[data-share]').forEach((b) => { b.onclick = () => shareGift(b.dataset.share, b.dataset.to, b.dataset.title); });
+    document.querySelectorAll('[data-cancel]').forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm('Cancel this gift? The link stops working and your Hearts come back.')) return;
+        b.disabled = true;
+        const { data, error: e2 } = await sb.rpc('gift_cancel', { p_code: b.dataset.cancel });
+        if (e2) { toast(e2.message); b.disabled = false; return; }
+        toast('Gift cancelled · ' + nHearts(data.hearts_back) + ' Hearts back');
+        viewSendGift(session, picked);
+      };
+    });
+    const f = document.getElementById('gf');
+    if (!f) return;
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('ge');
+      const rw = (f.querySelector('input[name=rw]:checked') || {}).value;
+      const to = document.getElementById('gto').value.trim();
+      if (!rw) { err.textContent = 'Pick a gift you have enough Hearts for.'; return; }
+      if (!to) { err.textContent = 'Who is it for? Add their name.'; document.getElementById('gto').focus(); return; }
+      const btn = document.getElementById('gsend'); btn.disabled = true; btn.textContent = 'Sending…';
+      const { data, error: e3 } = await sb.rpc('gift_send', { p_venue: place.venue_id, p_reward: rw, p_to_name: to, p_message: document.getElementById('gmsg').value });
+      if (e3) { err.textContent = e3.message; btn.disabled = false; btn.innerHTML = GIFT + ' Send the gift'; return; }
+      viewGiftSent(session, data);
+    };
+  }
+
+  function giftText(url, to, title) {
+    return 'Hey ' + to + '! I sent you a gift on BarChata: ' + title + '. Show this at the bar: ' + url;
+  }
+  async function shareGift(url, to, title) {
+    const text = giftText(url, to, title);
+    if (navigator.share) { try { await navigator.share({ title: 'A gift for you', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a text or chat.'); } catch (e) { prompt('Copy this and send it:', text); }
+  }
+
+  function viewGiftSent(session, g) {
+    const text = giftText(g.url, g.to, g.title);
+    render(header() +
+      '<div class="center" style="min-height:auto;padding-top:10px"><div class="gift-badge">' + GIFT + '</div><h1>Gift ready for ' + esc(g.to) + '</h1>' +
+      '<p class="sub">' + esc(g.title) + ' at ' + esc(g.venue && g.venue.name) + '. Send them the link: it opens on any phone, no app needed.</p></div><div class="gap"></div>' +
+      '<div class="card"><div class="gift-link">' + esc(g.url) + '</div><div class="gap" style="height:12px"></div><div class="stack">' +
+        '<button class="btn" id="gshare">Share the gift</button>' +
+        '<div class="gift-ways"><a class="btn secondary" href="sms:?&body=' + encodeURIComponent(text) + '">Text</a>' +
+        '<a class="btn secondary" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(text) + '">WhatsApp</a>' +
+        '<a class="btn secondary" href="mailto:?subject=' + encodeURIComponent('A gift for you on BarChata') + '&body=' + encodeURIComponent(text) + '">Email</a></div>' +
+        '<button class="btn ghost" id="gcopy">Copy the link</button></div></div>' +
+      '<p class="legal">' + nHearts(g.hearts_left) + ' Hearts left at ' + esc(g.venue && g.venue.name) + '. The gift works until ' + fmtDay(g.expires_at) + '; unused, your Hearts come back.</p>' +
+      '<div class="stack"><a class="btn secondary" href="/gift" data-link>Send another gift</a></div>');
+    document.getElementById('gshare').onclick = () => shareGift(g.url, g.to, g.title);
+    document.getElementById('gcopy').onclick = async () => { try { await navigator.clipboard.writeText(g.url); toast('Link copied'); } catch (e) { prompt('Copy the link:', g.url); } };
+  }
+
   // ------------------------------------------------------------------ router
   // Email unsubscribe (link in the footer of BarChata tips emails). Works signed in or out.
   async function viewUnsub(token) {
@@ -1402,12 +1539,19 @@
     if (params.get('unsub')) return viewUnsub(params.get('unsub'));
     if (params.get('stop')) return viewStop(params.get('stop'));
     if (/^\/s\/?$/i.test(location.pathname)) return viewCoaster(params); // printed coaster QR
+    const gift = giftCodeFromPath();
+    if (gift) return viewGift(gift); // a friend's gift: no account needed
     const code = scanCodeFromPath();
     if (code && STAFF_CODE.test(code)) return viewStaffCode(code);
     if (code) return viewScan(code);
     const { data: { session } } = await sb.auth.getSession();
     if (params.get('reset') && session) return viewReset();
     if (session) { const back = takeReturn(); if (back) { location.href = back; return; } }
+    if (/^\/gift\/?$/i.test(location.pathname)) {
+      if (session) return viewSendGift(session);
+      try { localStorage.setItem(RETURN, JSON.stringify({ path: '/gift', at: Date.now() })); } catch (e) {}
+      return viewAuth('signin');
+    }
     if (location.pathname.startsWith('/join')) return session ? viewHome(session) : viewAuth('signup');
     if (!session) return viewAuth(params.get('mode') === 'signin' ? 'signin' : 'signup');
     const pending = takeScan();

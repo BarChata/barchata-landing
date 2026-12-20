@@ -49,6 +49,14 @@
   ],
   "rewrites": [
     {
+      "source": "/g/:code",
+      "destination": "/app"
+    },
+    {
+      "source": "/gift",
+      "destination": "/app"
+    },
+    {
       "source": "/join",
       "destination": "/app"
     },

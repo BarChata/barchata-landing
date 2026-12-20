@@ -244,3 +244,45 @@ a.cz-pill.on{color:#000}
 .vz .wifi-pw{font-size:20px}
 .vz-wallet{flex:none;height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(var(--on),.35);background:#000;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .vz-wallet:disabled{opacity:.5}
+
+/* Gifts (Dec 19, 2026): barchata.com/g/<code> and /gift */
+.gh{width:14px;height:14px;fill:#F27D26;display:inline-block;vertical-align:-2px;margin-right:4px}
+.gi{width:20px;height:20px;flex:none}
+.gift-badge{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#FBBF24;background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(244,114,182,.16));border:1px solid rgba(251,191,36,.35)}
+.gift-badge .gi{width:30px;height:30px}
+.gift-badge.sm{width:44px;height:44px;border-radius:14px}.gift-badge.sm .gi{width:22px;height:22px}
+.gift-badge.off{color:var(--text3);background:var(--card);border-color:var(--line)}
+.gift-kicker{color:#FBBF24;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.gift-card{border-radius:22px;padding:20px;background:linear-gradient(145deg,rgba(251,191,36,.16),rgba(244,114,182,.12) 55%,rgba(167,139,250,.10));border:1px solid rgba(251,191,36,.3);display:flex;flex-direction:column;gap:6px}
+.gift-what{font-family:"DM Sans";font-size:26px;font-weight:800;letter-spacing:-.3px;margin-top:8px}
+.gift-note{margin-top:10px;font-size:17px;line-height:1.45;font-style:italic;color:var(--text)}
+.gift-note span{display:block;margin-top:6px;font-style:normal;font-size:13px;color:var(--text2);font-weight:600}
+.gift-show{text-align:center}
+.gift-show .qr{margin:0 auto;max-width:240px}
+.gift-code{font-family:"DM Sans";font-size:30px;font-weight:800;letter-spacing:.14em;margin:14px 0 6px}
+.gift-ended{text-align:center;padding:22px 16px;font-size:16px}
+.gift-join{text-align:center;margin-top:18px}
+.gift-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;width:100%;color:var(--text);font:inherit}
+.gift-h{font-weight:800;white-space:nowrap}
+.gift-opt{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.gift-opt input{width:20px;height:20px;accent-color:#F27D26;flex:none}
+.gift-opt span{flex:1;display:flex;flex-direction:column;gap:2px}
+.gift-opt small{color:var(--text3);font-size:13px}
+.gift-opt em{font-style:normal;font-weight:800;white-space:nowrap}
+.gift-opt.off{opacity:.5;cursor:default}
+.gift-opt:has(input:checked){border-color:#F27D26;background:rgba(242,125,38,.10)}
+.field textarea{border-radius:12px;background:var(--card);border:1px solid var(--line);padding:12px 14px;font:inherit;font-size:16px;color:var(--text);outline:none;resize:vertical}
+.field textarea:focus{border-color:var(--brand)}
+.gift-row-act{display:flex;align-items:center;gap:8px;flex:none}
+.linkbtn{background:none;border:0;color:var(--brand);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
+.linkbtn.danger{color:var(--err)}
+.gift-st.redeemed{background:rgba(52,199,89,.14);color:var(--ok)}
+.gift-st.expired,.gift-st.cancelled{background:var(--card2);color:var(--text3)}
+.gift-link{font-family:"DM Sans";font-weight:700;font-size:16px;word-break:break-all;text-align:center;padding:12px;border-radius:12px;background:var(--card2)}
+.gift-ways{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gift-ways .btn{height:46px;font-size:14px}
+.gift-home{display:flex;align-items:center;gap:12px;color:var(--text)}
+.gift-home > span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.gift-home small{color:var(--text2);font-size:13px;margin-top:2px}
+.gift-home .chev{font-size:24px;color:var(--text3)}
+@media (prefers-color-scheme:light){.gift-kicker,.gift-badge{color:#B45309}.gift-badge{border-color:rgba(180,83,9,.3)}}
