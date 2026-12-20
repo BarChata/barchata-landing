@@ -1241,7 +1241,7 @@
       '<h1>Hi ' + esc(handle || 'there') + '</h1><p class="sub">Scan a venue\'s BarChata QR code to check in and earn Hearts.</p><div class="gap"></div>' +
       installBanner() +
       '<div class="card"><div class="muted">YOUR HEARTS</div><div class="hearts"><span class="n">' + hearts.toLocaleString() + '</span><span class="muted">Hearts</span></div></div><div class="gap"></div>' +
-      '<a class="card gift-home" href="/gift" data-link><span class="gift-badge sm">' + GIFT + '</span><span><b>Send a gift</b><small>Treat a friend to a drink or a bite with your Hearts</small></span><span class="chev">›</span></a><div class="gap"></div>' +
+      '<div id="giftHome"></div>' + '<template id="giftHomeT"><a class="card gift-home" href="/gift" data-link><span class="gift-badge sm">' + GIFT + '</span><span><b>Send a gift</b><small>Treat a friend to a drink or a bite with your Hearts</small></span><span class="chev">›</span></a><div class="gap"></div></template>' +
       (code
         ? '<div class="card"><h2>My BarCode</h2><p class="muted" style="margin:4px 0 12px">' + esc(code) + ' · friends scan this to find you on BarChata</p><div class="qr">' + qrSvg('https://barchata.com/u/' + encodeURIComponent(code.replace(/^@/, ''))) + '</div></div><div class="gap"></div>'
         : '<div class="card"><h2>Choose your BarCode</h2><p class="muted" style="margin:4px 0 12px">Your BarCode is your @name. Friends use it to find you, and it shows on every check-in.</p>' +
@@ -1267,6 +1267,7 @@
         viewHome(session);
       };
     }
+    giftsOn().then((on) => { const t = document.getElementById('giftHomeT'); const h = document.getElementById('giftHome'); if (on && t && h) h.replaceWith(t.content.cloneNode(true)); });
     wireInstall();
   }
 
@@ -1361,6 +1362,15 @@
   // ------------------------------------------------------------------ gifts (Dec 19, 2026)
   const HEART = '<svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.2 4.5 6 4.5c2.2 0 3.6 1.2 4.4 2.4.3.4.9.4 1.2 0 .8-1.2 2.2-2.4 4.4-2.4 3.8 0 5.6 3.9 4 7.2C19.5 16.4 12 21 12 21z"/></svg>';
   const GIFT = '<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
+  // Gifts switch (Dec 19, 2026): app_settings.gifts_enabled. Off = Send a gift, Ask them to join and the staff
+  // redeem panel are hidden; gift links already sent still show (the register can still redeem them).
+  let giftsOnP = null;
+  const giftsOn = () => (giftsOnP ??= sb.rpc('gifts_on').then(({ data }) => data === true, () => false));
+  function viewGiftsPaused() {
+    render(header('<a class="iconbtn" href="/app" data-link aria-label="Home">‹</a>') +
+      '<div class="center"><div class="gift-badge off">' + GIFT + '</div><h1>Gifts are coming soon</h1><p class="sub">Sending gifts with your Hearts is paused for now. Check back soon.</p>' +
+      '<div class="stack" style="width:100%"><a class="btn secondary" href="/app" data-link>Back home</a></div></div>');
+  }
   const giftCodeFromPath = () => { const m = location.pathname.match(/^\/g\/([A-Za-z0-9-]{8,12})\/?$/i); return m ? m[1].toUpperCase() : null; };
   const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
   const nHearts = (n) => Number(n || 0).toLocaleString('en-CA');
@@ -1408,7 +1418,7 @@
   async function giftStaffPanel(code, status, venueName) {
     const slot = document.getElementById('giftStaff');
     const hint = document.getElementById('giftStaffHint');
-    if (!slot) return;
+    if (!slot || !(await giftsOn())) return;
     const { data: { session } } = await sb.auth.getSession();
     if (!session) {
       if (hint && status === 'active') {
@@ -1686,6 +1696,7 @@
     const { data: { session } } = await sb.auth.getSession();
     if (params.get('reset') && session) return viewReset();
     if (session) { const back = takeReturn(); if (back) { location.href = back; return; } }
+    if (/^\/gift(\/ask)?\/?$/i.test(location.pathname) && !(await giftsOn())) return viewGiftsPaused();
     if (/^\/gift\/?$/i.test(location.pathname)) {
       if (session) return viewSendGift(session);
       try { localStorage.setItem(RETURN, JSON.stringify({ path: '/gift', at: Date.now() })); } catch (e) {}
