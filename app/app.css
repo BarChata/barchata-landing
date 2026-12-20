@@ -337,3 +337,33 @@ a.cz-pill.on{color:#000}
 .ask-done span:not(.ask-check){display:block;color:var(--text2);font-size:13.5px;margin-top:2px}
 .ask-check{width:36px;height:36px;border-radius:50%;background:rgba(52,199,89,.16);color:var(--ok);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .ask-else{display:block;text-align:center;margin-top:6px;text-decoration:none}
+/* Waitlist (Dec 20, 2026): a guest's spot (/w/<code>) and joining from the QR at the door (/wl/<code>) */
+.wait-kicker{color:var(--brand);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.wait-card{border-radius:22px;padding:22px 20px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.wait-card .wait-kicker{margin:0}
+.wait-card h1{margin-top:6px}
+.wait-card.is-ready{background:linear-gradient(150deg,rgba(52,199,89,.20),rgba(45,212,191,.10) 60%,rgba(242,125,38,.06));border-color:rgba(52,199,89,.45)}
+.wait-card.is-ready .btn{margin-top:10px}
+.wait-card.is-done .btn{margin-top:8px}
+.wait-big{display:flex;flex-direction:column;align-items:center;margin:8px 0 2px}
+.wait-big span{font-family:"DM Sans";font-size:84px;font-weight:800;line-height:1;letter-spacing:-3px;background:linear-gradient(135deg,var(--brand2),var(--brand));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wait-big small{font-size:14px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.wait-est{display:flex;align-items:center;gap:6px;font-size:18px;color:var(--text);margin:6px 0 2px}
+.wait-est svg{width:18px;height:18px;color:var(--text2)}
+.wait-hint{max-width:300px;line-height:1.45}
+.wait-badge{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);color:var(--text2)}
+.wait-badge svg{width:30px;height:30px}
+.wait-badge.ready{color:#34C759;background:rgba(52,199,89,.14);border-color:rgba(52,199,89,.4);animation:waitRing 1.6s ease-in-out infinite}
+.wait-badge.ok{color:#34C759;background:rgba(52,199,89,.12);border-color:rgba(52,199,89,.35)}
+@keyframes waitRing{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:rotate(-8deg)}40%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.wait-badge.ready{animation:none}}
+.wait-ok{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:700;color:var(--ok)}
+.wait-ok svg{width:18px;height:18px}
+.wait-note{font-size:15px;line-height:1.45;color:var(--text)}
+.wait-place-acts{display:flex;gap:8px;margin-top:12px}
+.wait-place-acts:empty{display:none}
+.wait-place-acts .btn{height:44px;font-size:15px}
+.wait-sizes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.wait-sizes button{height:52px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:800;cursor:pointer}
+.wait-sizes button.on{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
+#wjSwap{align-self:flex-start;margin-top:-4px}

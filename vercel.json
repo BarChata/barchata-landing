@@ -53,6 +53,14 @@
       "destination": "/app"
     },
     {
+      "source": "/w/:code",
+      "destination": "/app"
+    },
+    {
+      "source": "/wl/:code",
+      "destination": "/app"
+    },
+    {
       "source": "/gift",
       "destination": "/app"
     },

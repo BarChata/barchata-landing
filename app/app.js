@@ -19,6 +19,9 @@
  * business (one of its rewards) to anyone - they share the link themselves (text, WhatsApp, email). barchata.com/g/<code>
  * is the friend's gift: no account needed, a QR to show the business, which redeems it on the BarChata register.
  * Unused gifts expire after 90 days and the Hearts go back to the sender. Server: gift_* functions.
+ *
+ * Waitlist (Dec 20, 2026): barchata.com/w/<code> is a guest's spot on a business's waitlist (linked in their text),
+ * barchata.com/wl/<code> is the QR at the door to join it. No account needed. Server: wait_* functions.
  */
 (function () {
   const cfg = window.BC_CONFIG || {};
@@ -1683,11 +1686,184 @@
     show(await call('info'));
   }
 
+
+  // ------------------------------------------------------------------ waitlist (Dec 20, 2026)
+  // barchata.com/w/<code>: a guest's spot on a business's waitlist (from the text or email). No account needed:
+  // the 10-character code is the key. Shows their place and wait, "your table is ready", I'm on my way, leave.
+  // barchata.com/wl/<code>: join a business's waitlist from the QR at its door. Server: wait_* functions.
+  const waitSpotFromPath = () => { const m = location.pathname.match(/^\/w\/([A-Za-z0-9]{10})\/?$/); return m ? m[1].toUpperCase() : null; };
+  const waitJoinFromPath = () => { const m = location.pathname.match(/^\/wl\/([A-Za-z0-9]{6,12})\/?$/); return m ? m[1].toUpperCase() : null; };
+  const WAIT_LAST = 'bc_wait_spot';
+  let waitTimer = null;
+  const stopWaitTimer = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
+  const clockTime = (iso) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+  const minsAgo = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  const waitPlace = (v) => '<div class="card"><div class="venue">' + venueImg(v) + '<div><div class="name">' + esc(v.name) + '</div><div class="muted">' + esc([v.address, v.city].filter(Boolean).join(', ')) + '</div></div></div>' +
+    '<div class="wait-place-acts">' +
+    (v.address ? '<a class="btn secondary" target="_blank" rel="noopener" href="https://maps.google.com/?q=' + encodeURIComponent([v.name, v.address, v.city].filter(Boolean).join(', ')) + '">Directions</a>' : '') +
+    (v.phone ? '<a class="btn secondary" href="tel:' + esc(String(v.phone).replace(/[^\d+]/g, '')) + '">Call</a>' : '') + '</div></div>';
+  const CLOCK_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>';
+  const BELL_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/></svg>';
+  const CHECK_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  async function viewWaitSpot(code, quiet) {
+    if (!quiet) loading();
+    const { data: w, error } = await sb.rpc('wait_guest_status', { p_code: code });
+    if (waitSpotFromPath() !== code) return; // they moved on while this loaded
+    if (error || !w) {
+      stopWaitTimer();
+      render(header() + '<div class="center"><div class="wait-badge off">' + CLOCK_I + '</div><h1>Spot not found</h1><p class="sub">Check the link in your text. If you just joined, ask the host.</p>' +
+        '<div class="stack" style="width:100%"><a class="btn secondary" href="/app" data-link>Go to BarChata</a></div></div>');
+      return;
+    }
+    try { localStorage.setItem(WAIT_LAST, JSON.stringify({ code, at: Date.now() })); } catch (e) {}
+    const v = w.venue || {};
+    const live = w.status === 'waiting' || w.status === 'notified';
+    const party = w.party_size + (w.party_size === 1 ? ' guest' : ' guests');
+    let main;
+    if (w.status === 'notified') {
+      const left = Math.max(0, (w.hold_minutes || 10) - minsAgo(w.notified_at));
+      main = '<div class="wait-card is-ready"><div class="wait-badge ready">' + BELL_I + '</div>' +
+        '<p class="wait-kicker">' + esc(v.name) + '</p><h1>Your table is ready!</h1>' +
+        '<p class="sub">' + (left > 0 ? 'Please see the host within <b>' + left + ' min</b>.' : 'Please see the host now.') + '</p>' +
+        (w.on_my_way ? '<div class="wait-ok">' + CHECK_I + ' They know you\'re on your way</div>' : '<button type="button" class="btn" id="waitWay">I\'m on my way</button>') + '</div>';
+    } else if (w.status === 'waiting') {
+      const est = w.est_min || 0;
+      main = '<div class="wait-card"><p class="wait-kicker">You\'re on the list at ' + esc(v.name) + '</p>' +
+        '<div class="wait-big"><span>' + (w.position || 1) + '</span><small>' + (w.position === 1 ? 'You\'re next' : 'in line') + '</small></div>' +
+        '<div class="wait-est">' + CLOCK_I + (est > 0 ? ' About <b>' + est + ' min</b>' : ' <b>Any minute now</b>') + '</div>' +
+        '<p class="muted">' + esc(w.name ? w.name + ' · ' : '') + party + ' · joined at ' + clockTime(w.joined_at) + '</p>' +
+        '<p class="muted wait-hint">We\'ll text you when your table is ready. Keep this page open to watch your place.</p></div>';
+    } else if (w.status === 'seated') {
+      main = '<div class="wait-card is-done"><div class="wait-badge ok">' + CHECK_I + '</div><h1>Enjoy!</h1><p class="sub">You\'re seated' + (w.table ? ' at table ' + esc(w.table) : '') + '.</p></div>';
+    } else {
+      main = '<div class="wait-card is-done"><div class="wait-badge off">' + CLOCK_I + '</div><h1>You\'re off the list</h1>' +
+        '<p class="sub">' + (w.status === 'left' ? 'You left the waitlist.' : w.status === 'no_show' ? 'We couldn\'t find you when your table was ready, so it went to the next guest.' : 'The host took you off the list.') + '</p>' +
+        (w.rejoin ? '<a class="btn" href="/wl/' + esc(w.rejoin) + '" data-link>Join again</a>' : '') + '</div>';
+    }
+    render(header() + main + '<div class="gap"></div>' +
+      (w.note && live ? '<div class="card wait-note">' + esc(w.note) + '</div><div class="gap"></div>' : '') +
+      waitPlace(v) +
+      (live ? '<button type="button" class="btn ghost" id="waitLeave">Can\'t make it? Leave the list</button>' : '') +
+      '<p class="legal">Waitlist by BarChata. Your number is only used for this visit\'s updates.</p>' + (live ? '' : appBanner()));
+    const way = document.getElementById('waitWay');
+    if (way) way.onclick = async () => {
+      way.disabled = true; way.textContent = 'Telling them…';
+      const { error: e2 } = await sb.rpc('wait_guest_action', { p_code: code, p_action: 'on_my_way' });
+      if (e2) { toast(e2.message || 'Try again'); way.disabled = false; way.textContent = 'I\'m on my way'; return; }
+      viewWaitSpot(code, true);
+    };
+    const leave = document.getElementById('waitLeave');
+    if (leave) leave.onclick = async () => {
+      if (!confirm('Leave the waitlist at ' + (v.name || 'this place') + '?')) return;
+      leave.disabled = true;
+      const { error: e3 } = await sb.rpc('wait_guest_action', { p_code: code, p_action: 'leave' });
+      if (e3) { toast(e3.message || 'Try again'); leave.disabled = false; return; }
+      viewWaitSpot(code, true);
+    };
+    // a heads-up on this screen when the table is ready
+    if (w.status === 'notified' && viewWaitSpot._last === 'waiting') {
+      try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {}
+    }
+    viewWaitSpot._last = w.status;
+    document.title = w.status === 'notified' ? 'Your table is ready! · ' + (v.name || 'BarChata') : (v.name ? v.name + ' waitlist' : 'BarChata');
+    stopWaitTimer();
+    if (live) waitTimer = setInterval(() => { if (document.visibilityState === 'visible') viewWaitSpot(code, true); }, 20000);
+  }
+
+  async function viewWaitJoin(code) {
+    loading();
+    const { data: j, error } = await sb.rpc('wait_join_info', { p_code: code });
+    if (error || !j) {
+      render(header() + '<div class="center"><div class="wait-badge off">' + CLOCK_I + '</div><h1>Link not valid</h1><p class="sub">This waitlist link has changed. Ask the host for the new one.</p>' +
+        '<div class="stack" style="width:100%"><a class="btn secondary" href="/app" data-link>Go to BarChata</a></div></div>');
+      return;
+    }
+    const v = j.venue || {};
+    // already on this list from this phone? go straight to the spot
+    try {
+      const last = JSON.parse(localStorage.getItem(WAIT_LAST) || 'null');
+      if (last && Date.now() - last.at < 4 * 3600 * 1000) {
+        const { data: w } = await sb.rpc('wait_guest_status', { p_code: last.code });
+        if (w && (w.status === 'waiting' || w.status === 'notified') && w.venue && w.venue.name === v.name) { go('/w/' + last.code); return; }
+      }
+    } catch (e) {}
+    if (!j.open) {
+      render(header() + '<div class="center"><div class="wait-badge off">' + CLOCK_I + '</div><h1>' + esc(v.name || 'Waitlist') + '</h1>' +
+        '<p class="sub">' + (j.self_join ? 'The waitlist is closed right now.' : 'This place takes names at the host stand.') + ' Please see the host.</p></div>' + waitPlace(v));
+      return;
+    }
+    const maxP = Math.max(1, Math.min(50, j.max_party || 8));
+    const quote = (n) => (n <= 2 ? j.quotes['2'] : n <= 4 ? j.quotes['4'] : j.quotes['6']);
+    let size = Math.min(2, maxP);
+    let useEmail = false;
+    const sizes = [];
+    for (let i = 1; i <= Math.min(maxP, 12); i++) sizes.push(i);
+    render(header() +
+      '<p class="wait-kicker">' + esc(v.name) + '</p><h1>Join the waitlist</h1>' +
+      '<p class="sub" id="wjQuote"></p><div class="gap"></div>' +
+      (j.note ? '<div class="card wait-note">' + esc(j.note) + '</div><div class="gap"></div>' : '') +
+      '<form class="stack" id="wjForm" novalidate>' +
+      '<div class="field"><label for="wjName">Your name</label><input id="wjName" autocomplete="given-name" maxlength="60" required></div>' +
+      '<div class="field"><label>How many people?</label><div class="wait-sizes" id="wjSizes">' +
+        sizes.map((n) => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') +
+        (maxP > 12 ? '<button type="button" data-more="1">13+</button>' : '') + '</div></div>' +
+      '<div class="field" id="wjPhoneF"><label for="wjPhone">Mobile number</label><input id="wjPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="416 555 0199"><span class="muted">We text you when your table is ready. Canada or US numbers.</span></div>' +
+      '<div class="field" id="wjEmailF" style="display:none"><label for="wjEmail">Email</label><input id="wjEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@email.com"></div>' +
+      '<button type="button" class="linkbtn" id="wjSwap">No mobile? Use email instead</button>' +
+      '<div class="field"><label for="wjNote">Anything we should know? <span class="muted">(optional)</span></label><input id="wjNote" maxlength="200" placeholder="High chair, wheelchair, celebrating…"></div>' +
+      '<p class="err" id="wjErr"></p>' +
+      '<button type="submit" class="btn" id="wjGo">Join the waitlist</button>' +
+      '</form>' +
+      '<p class="legal">We only use your number or email for updates about this visit. Message rates may apply.</p>' +
+      '<div class="gap"></div>' + waitPlace(v));
+    const $q = document.getElementById('wjQuote');
+    const paint = () => {
+      document.querySelectorAll('#wjSizes button').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === size || (b.dataset.more && size > 12)));
+      const m = quote(size);
+      $q.innerHTML = (j.waiting ? j.waiting + (j.waiting === 1 ? ' party' : ' parties') + ' waiting · ' : '') + (m > 0 ? 'about <b>' + m + ' min</b> for ' + size : '<b>little or no wait</b> right now');
+    };
+    document.getElementById('wjSizes').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.more) { const n = parseInt(prompt('How many people? (up to ' + maxP + ')', '13') || '', 10); if (n >= 1 && n <= maxP) size = n; else if (n > maxP) { toast('For more than ' + maxP + ', please see the host'); } }
+      else size = Number(b.dataset.n);
+      paint();
+    };
+    document.getElementById('wjSwap').onclick = () => {
+      useEmail = !useEmail;
+      document.getElementById('wjPhoneF').style.display = useEmail ? 'none' : '';
+      document.getElementById('wjEmailF').style.display = useEmail ? '' : 'none';
+      document.getElementById('wjSwap').textContent = useEmail ? 'Use my mobile instead' : 'No mobile? Use email instead';
+    };
+    paint();
+    document.getElementById('wjName').focus();
+    document.getElementById('wjForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const $err = document.getElementById('wjErr'); $err.textContent = '';
+      const name = document.getElementById('wjName').value.trim();
+      const phone = useEmail ? '' : document.getElementById('wjPhone').value.trim();
+      const email = useEmail ? document.getElementById('wjEmail').value.trim() : '';
+      const note = document.getElementById('wjNote').value.trim();
+      if (!name) { $err.textContent = 'Add your name'; return; }
+      if (!phone && !email) { $err.textContent = useEmail ? 'Add your email' : 'Add your mobile number so we can text you'; return; }
+      const btn = document.getElementById('wjGo'); btn.disabled = true; btn.textContent = 'Joining…';
+      const { data: r, error: e2 } = await sb.rpc('wait_join', { p_code: code, p_name: name, p_size: size, p_phone: phone || null, p_email: email || null, p_note: note || null, p_texts: true });
+      if (e2 || !r) { $err.textContent = (e2 && e2.message) || 'Could not join. Please see the host.'; btn.disabled = false; btn.textContent = 'Join the waitlist'; return; }
+      if (r.existing) toast('You were already on the list');
+      go('/w/' + r.code);
+    };
+  }
+
   async function route() {
+    stopWaitTimer();
     const params = new URLSearchParams(location.search);
     if (params.get('unsub')) return viewUnsub(params.get('unsub'));
     if (params.get('stop')) return viewStop(params.get('stop'));
     if (/^\/s\/?$/i.test(location.pathname)) return viewCoaster(params); // printed coaster QR
+    const spot = waitSpotFromPath();
+    if (spot) return viewWaitSpot(spot); // a guest's spot on a waitlist: no account needed
+    const wjoin = waitJoinFromPath();
+    if (wjoin) return viewWaitJoin(wjoin); // join a waitlist from the QR at the door
     const gift = giftCodeFromPath();
     if (gift) return viewGift(gift); // a friend's gift: no account needed
     const code = scanCodeFromPath();
