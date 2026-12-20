@@ -300,3 +300,15 @@ a.cz-pill.on{color:#000}
 .gift-staff.is-done .btn{align-self:stretch}
 .gift-staff-hint{margin-top:14px}
 @media (prefers-color-scheme:light){.gift-staff{background:rgba(52,199,89,.10)}.gift-staff-tag,.gift-staff-check{color:#1E7F37}}
+
+/* Not enough Hearts for any gift at a place (Dec 19, 2026) */
+.gift-pick.short{opacity:.6}
+.gift-need{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:20px 16px;border-radius:18px;background:rgba(245,166,35,.07);border:1px solid rgba(245,166,35,.28)}
+.gift-need-ico{width:52px;height:52px;border-radius:16px;background:rgba(242,125,38,.13);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.gift-need-ico .gh{width:24px;height:24px}
+.gift-need b{font-family:"DM Sans";font-size:18px;font-weight:800}
+.gift-need p{color:var(--text2);font-size:15px;line-height:1.45}
+.gift-need strong{color:var(--text);white-space:nowrap}
+.gift-need strong .gh{width:14px;height:14px;vertical-align:-1px;margin-right:2px}
+.gift-need .gift-need-tip{color:var(--text3);font-size:13.5px}
+.gift-need .btn{margin-top:8px;width:100%}

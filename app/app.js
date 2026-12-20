@@ -1462,14 +1462,18 @@
     loading();
     const [{ data: places, error }, { data: mine }] = await Promise.all([sb.rpc('gift_places'), sb.rpc('gift_mine')]);
     if (error) { render(header() + '<div class="center"><h1>Something went wrong</h1><p class="sub">' + esc(error.message) + '</p><a class="btn secondary" href="/gift" data-link>Try again</a></div>'); return; }
-    const list = places || [];
+    // Dec 19, 2026: say up front when no gift at a place fits your Hearts, instead of failing on Send.
+    const canGift = (p) => p.rewards.some((r) => r.can_send);
+    const cheapest = (p) => Math.min.apply(null, p.rewards.map((r) => r.hearts_cost));
+    const shortBy = (p) => Math.max(0, cheapest(p) - p.hearts);
+    const list = (places || []).slice().sort((a, b) => Number(canGift(b)) - Number(canGift(a)));
     const place = picked ? list.find((p) => p.venue_id === picked) : list.length === 1 ? list[0] : null;
     let main;
     if (!list.length) {
       main = '<div class="card"><h2>No Hearts to gift yet</h2><p class="muted" style="margin-top:6px">Gifts come from Hearts you\'ve earned at a business that has rewards. Check in, scan receipts and earn Hearts first.</p></div>';
     } else if (!place) {
       main = '<h2 style="margin-bottom:10px">Where is the gift for?</h2><div class="stack">' + list.map((p) =>
-        '<button class="card gift-pick" data-place="' + esc(p.venue_id) + '"><div class="venue">' + venueImg(p) + '<div style="text-align:left"><div class="name">' + esc(p.name) + '</div><div class="muted">' + esc(p.city || '') + '</div></div></div>' +
+        '<button class="card gift-pick' + (canGift(p) ? '' : ' short') + '" data-place="' + esc(p.venue_id) + '"><div class="venue">' + venueImg(p) + '<div style="text-align:left"><div class="name">' + esc(p.name) + '</div><div class="muted">' + (canGift(p) ? esc(p.city || '') : 'Needs ' + nHearts(shortBy(p)) + ' more Hearts for a gift') + '</div></div></div>' +
         '<span class="gift-h">' + HEART + nHearts(p.hearts) + '</span></button>').join('') + '</div>';
     } else {
       main = (list.length > 1 ? '<button class="btn ghost" data-place="" style="width:auto;padding:0">‹ All places</button>' : '') +
@@ -1478,10 +1482,14 @@
           '<label class="gift-opt' + (r.can_send ? '' : ' off') + '"><input type="radio" name="rw" value="' + esc(r.id) + '"' + (r.can_send ? '' : ' disabled') + (i === place.rewards.findIndex((x) => x.can_send) ? ' checked' : '') + '>' +
           '<span><b>' + esc(r.title) + '</b>' + (r.description ? '<small>' + esc(r.description) + '</small>' : '') + (r.can_send ? '' : '<small>Needs ' + nHearts(r.hearts_cost - place.hearts) + ' more Hearts</small>') + '</span>' +
           '<em>' + HEART + nHearts(r.hearts_cost) + '</em></label>').join('') + '</div>' +
-        '<div class="field"><label for="gto">Who is it for?</label><input id="gto" maxlength="60" autocomplete="off" placeholder="Their first name"></div>' +
+        (canGift(place) ? '' : '<div class="gift-need"><div class="gift-need-ico">' + HEART + '</div><b>Not enough Hearts here yet</b>' +
+          '<p>You have <strong>' + HEART + nHearts(place.hearts) + '</strong> at ' + esc(place.name) + '. The smallest gift is <strong>' + HEART + nHearts(cheapest(place)) + '</strong>, so you need ' + nHearts(shortBy(place)) + ' more.</p>' +
+          '<p class="gift-need-tip">Earn Hearts at ' + esc(place.name) + ': check in when you visit, scan your receipt, or ask staff to add you to your bill.</p>' +
+          (list.length > 1 ? '<button type="button" class="btn secondary" data-place="">Choose another place</button>' : '<a class="btn secondary" href="/app" data-link>Back home</a>') + '</div></form>') +
+        (!canGift(place) ? '' : '<div class="field"><label for="gto">Who is it for?</label><input id="gto" maxlength="60" autocomplete="off" placeholder="Their first name"></div>' +
         '<div class="field"><label for="gmsg">A note (optional)</label><textarea id="gmsg" maxlength="200" rows="3" placeholder="Happy birthday! First round is on me."></textarea></div>' +
         '<p class="err" id="ge"></p><button class="btn" id="gsend">' + GIFT + ' Send the gift</button>' +
-        '<p class="muted" style="text-align:center">The Hearts come off now. You get a link to text, WhatsApp or email them. Unused after 90 days? Your Hearts come back.</p></form>';
+        '<p class="muted" style="text-align:center">The Hearts come off now. You get a link to text, WhatsApp or email them. Unused after 90 days? Your Hearts come back.</p></form>');
     }
     const gifts = (mine || []).slice(0, 20);
     const pill = (st) => '<span class="pill gift-st ' + st + '">' + ({ active: 'Waiting', redeemed: 'Used', expired: 'Expired', cancelled: 'Cancelled' }[st] || st) + '</span>';
@@ -1504,7 +1512,7 @@
       };
     });
     const f = document.getElementById('gf');
-    if (!f) return;
+    if (!f || !document.getElementById('gsend')) return;
     f.onsubmit = async (e) => {
       e.preventDefault();
       const err = document.getElementById('ge');
