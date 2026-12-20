@@ -68,7 +68,7 @@
       const v = JSON.parse(localStorage.getItem(RETURN) || 'null');
       if (!v) return null;
       localStorage.removeItem(RETURN);
-      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift)$/.test(v.path) ? v.path : null;
+      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift|g\/[A-Za-z0-9-]{8,12})$/.test(v.path) ? v.path : null;
     } catch (e) { return null; }
   }
 
@@ -1392,12 +1392,69 @@
           : 'This gift was cancelled by ' + esc(g.from) + '.';
       body = '<div class="card gift-ended"><b>' + why + '</b></div>';
     }
-    render(header() +
+    render(header() + '<div id="giftStaff"></div>' +
       '<p class="gift-kicker">A gift from ' + esc(g.from) + '</p><h1>' + esc(g.to) + ', this one\'s on ' + esc(g.from) + '</h1><div class="gap"></div>' +
       what + '<div class="gap"></div>' + body + '<div class="gap"></div>' + place +
+      '<div id="giftStaffHint"></div>' +
       '<p class="legal">Paid for with ' + esc(g.from) + '\'s BarChata Hearts. Alcohol is for guests of legal drinking age; the business may check ID.</p>' +
       '<div class="card gift-join"><b>Earn your own Hearts</b><p class="muted" style="margin:4px 0 12px">Check in at bars and restaurants with BarChata, earn Hearts and send gifts back.</p><a class="btn" href="/join" data-link>Join BarChata free</a></div>' +
       appBanner());
+    giftStaffPanel(g.code, g.status, v.name);
+  }
+
+  // Staff view (Dec 19, 2026). Staff often scan a guest's gift with their phone's own camera, which opens this
+  // page. If the person signed in here is on the business's team (owner, Biz team, or approved staff in My work),
+  // they get a Redeem button at the top. Guests never see it; the server checks everything (gift_staff_*).
+  async function giftStaffPanel(code, status, venueName) {
+    const slot = document.getElementById('giftStaff');
+    const hint = document.getElementById('giftStaffHint');
+    if (!slot) return;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      if (hint && status === 'active') {
+        hint.innerHTML = '<p class="legal gift-staff-hint">Work at ' + esc(venueName || 'this business') + '? <button type="button" class="linkbtn" id="giftStaffIn">Sign in to redeem it</button></p>';
+        document.getElementById('giftStaffIn').onclick = () => {
+          try { localStorage.setItem(RETURN, JSON.stringify({ path: '/g/' + code, at: Date.now() })); } catch (e) {}
+          go('/app?mode=signin');
+        };
+      }
+      return;
+    }
+    const { data: s, error } = await sb.rpc('gift_staff_lookup', { p_code: code });
+    if (error || !s || !s.can_redeem) return;
+    const at = (s.redeem_at && s.redeem_at.name) || venueName || 'your business';
+    if (s.status === 'active') {
+      slot.innerHTML = '<div class="gift-staff"><div class="gift-staff-top"><span class="gift-staff-tag">Staff · ' + esc(at) + '</span></div>' +
+        '<b class="gift-staff-title">Hand ' + esc(s.to) + ' their ' + esc(s.title) + '?</b>' +
+        '<p class="muted">You work here, so you can redeem this gift. Guests don\'t see this.</p>' +
+        '<button type="button" class="btn" id="giftRedeem">' + GIFT + ' Redeem gift</button><p class="gift-staff-err" id="giftStaffErr"></p></div><div class="gap"></div>';
+      const b = document.getElementById('giftRedeem');
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = 'Redeeming…';
+        const { error: e2 } = await sb.rpc('gift_staff_redeem', { p_code: code });
+        if (e2) {
+          b.disabled = false; b.innerHTML = GIFT + ' Redeem gift';
+          document.getElementById('giftStaffErr').textContent = e2.message || 'Could not redeem it. Try again.';
+          return;
+        }
+        if (navigator.vibrate) navigator.vibrate([40, 40, 80]);
+        viewGift(code);
+      };
+      return;
+    }
+    if (s.status === 'redeemed' && s.can_undo) {
+      slot.innerHTML = '<div class="gift-staff is-done"><span class="gift-staff-check">✓</span>' +
+        '<b class="gift-staff-title">Redeemed. Hand ' + esc(s.to) + ' their ' + esc(s.title) + '.</b>' +
+        '<p class="muted">' + esc(s.from) + ' gets a note that it was used. Tapped by mistake? You can undo for 10 minutes.</p>' +
+        '<button type="button" class="btn secondary" id="giftUndo">Undo</button><p class="gift-staff-err" id="giftStaffErr"></p></div><div class="gap"></div>';
+      const u = document.getElementById('giftUndo');
+      u.onclick = async () => {
+        u.disabled = true; u.textContent = 'Undoing…';
+        const { error: e3 } = await sb.rpc('gift_staff_undo', { p_code: code });
+        if (e3) { u.disabled = false; u.textContent = 'Undo'; document.getElementById('giftStaffErr').textContent = e3.message || 'Could not undo it.'; return; }
+        viewGift(code);
+      };
+    }
   }
 
   // Send a gift: pick a business where you have Hearts, one of its rewards, who it's for.

@@ -286,3 +286,17 @@ a.cz-pill.on{color:#000}
 .gift-home small{color:var(--text2);font-size:13px;margin-top:2px}
 .gift-home .chev{font-size:24px;color:var(--text3)}
 @media (prefers-color-scheme:light){.gift-kicker,.gift-badge{color:#B45309}.gift-badge{border-color:rgba(180,83,9,.3)}}
+/* Staff view on a gift page (Dec 19, 2026) */
+.gift-staff{border-radius:20px;padding:18px;background:rgba(52,199,89,.08);border:1px solid rgba(52,199,89,.35);display:flex;flex-direction:column;gap:8px}
+.gift-staff-top{display:flex}
+.gift-staff-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ok);background:rgba(52,199,89,.14);border-radius:999px;padding:5px 10px}
+.gift-staff-title{font-family:"DM Sans";font-size:21px;font-weight:800;letter-spacing:-.2px;line-height:1.2}
+.gift-staff .btn{margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px}
+.gift-staff .btn .gi{width:20px;height:20px}
+.gift-staff-err{color:var(--err);font-size:14px;font-weight:600;min-height:0}
+.gift-staff-err:empty{display:none}
+.gift-staff.is-done{align-items:center;text-align:center}
+.gift-staff-check{width:56px;height:56px;border-radius:50%;background:rgba(52,199,89,.16);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800}
+.gift-staff.is-done .btn{align-self:stretch}
+.gift-staff-hint{margin-top:14px}
+@media (prefers-color-scheme:light){.gift-staff{background:rgba(52,199,89,.10)}.gift-staff-tag,.gift-staff-check{color:#1E7F37}}
