@@ -68,7 +68,7 @@
       const v = JSON.parse(localStorage.getItem(RETURN) || 'null');
       if (!v) return null;
       localStorage.removeItem(RETURN);
-      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift|g\/[A-Za-z0-9-]{8,12})$/.test(v.path) ? v.path : null;
+      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift|gift\/ask|g\/[A-Za-z0-9-]{8,12})$/.test(v.path) ? v.path : null;
     } catch (e) { return null; }
   }
 
@@ -1470,11 +1470,13 @@
     const place = picked ? list.find((p) => p.venue_id === picked) : list.length === 1 ? list[0] : null;
     let main;
     if (!list.length) {
-      main = '<div class="card"><h2>No Hearts to gift yet</h2><p class="muted" style="margin-top:6px">Gifts come from Hearts you\'ve earned at a business that has rewards. Check in, scan receipts and earn Hearts first.</p></div>';
+      main = '<div class="card"><h2>No Hearts to gift yet</h2><p class="muted" style="margin-top:6px">Gifts come from Hearts you\'ve earned at a business that has rewards. Check in, scan receipts and earn Hearts first.</p>' +
+        '<a class="btn secondary" style="margin-top:14px" href="/gift/ask" data-link>Want a place on BarChata? Ask them to join</a></div>';
     } else if (!place) {
       main = '<h2 style="margin-bottom:10px">Where is the gift for?</h2><div class="stack">' + list.map((p) =>
         '<button class="card gift-pick' + (canGift(p) ? '' : ' short') + '" data-place="' + esc(p.venue_id) + '"><div class="venue">' + venueImg(p) + '<div style="text-align:left"><div class="name">' + esc(p.name) + '</div><div class="muted">' + (canGift(p) ? esc(p.city || '') : 'Needs ' + nHearts(shortBy(p)) + ' more Hearts for a gift') + '</div></div></div>' +
-        '<span class="gift-h">' + HEART + nHearts(p.hearts) + '</span></button>').join('') + '</div>';
+        '<span class="gift-h">' + HEART + nHearts(p.hearts) + '</span></button>').join('') +
+        '<a class="card gift-askrow" href="/gift/ask" data-link><span class="gift-askico">+</span><span><b>Somewhere else?</b><small>Ask a place that isn\'t on BarChata to join</small></span><span class="chev">›</span></a></div>';
     } else {
       main = (list.length > 1 ? '<button class="btn ghost" data-place="" style="width:auto;padding:0">‹ All places</button>' : '') +
         '<div class="card"><div class="venue">' + venueImg(place) + '<div><div class="name">' + esc(place.name) + '</div><div class="muted">You have ' + HEART + nHearts(place.hearts) + ' Hearts here</div></div></div></div><div class="gap"></div>' +
@@ -1491,6 +1493,7 @@
         '<p class="err" id="ge"></p><button class="btn" id="gsend">' + GIFT + ' Send the gift</button>' +
         '<p class="muted" style="text-align:center">The Hearts come off now. You get a link to text, WhatsApp or email them. Unused after 90 days? Your Hearts come back.</p></form>');
     }
+    if (place) main += '<a class="linkbtn ask-add ask-else" href="/gift/ask" data-link>+ Somewhere else? Ask a place to join</a>';
     const gifts = (mine || []).slice(0, 20);
     const pill = (st) => '<span class="pill gift-st ' + st + '">' + ({ active: 'Waiting', redeemed: 'Used', expired: 'Expired', cancelled: 'Cancelled' }[st] || st) + '</span>';
     const sent = gifts.length ? '<div class="gap"></div><div class="card"><h2 style="margin-bottom:6px">Gifts you sent</h2>' + gifts.map((g) =>
@@ -1525,6 +1528,77 @@
       if (e3) { err.textContent = e3.message; btn.disabled = false; btn.innerHTML = GIFT + ' Send the gift'; return; }
       viewGiftSent(session, data);
     };
+  }
+
+  // Ask a place to join (Dec 19, 2026), gifts step 2. Search BarChata listings + open data, or type a name.
+  // Each ask is one request (place_ask_join). The sales team sees the most-asked places and reaches out;
+  // nothing is sent to the business automatically. When the place joins, everyone who asked is told.
+  function viewAskPlace() {
+    render(header('<a class="iconbtn" href="/gift" data-link aria-label="Back">‹</a>') +
+      '<h1>Ask a place to join</h1><p class="sub">Want to send a gift or earn Hearts somewhere that isn\'t on BarChata? Ask them to join. Our team reaches out, and we tell you when they\'re on.</p>' +
+      '<div id="askDone"></div>' +
+      '<div class="field"><label for="askQ">Find the place</label><input id="askQ" autocomplete="off" placeholder="Bar, restaurant or shop name"></div>' +
+      '<p class="err" id="askErr"></p><div id="askList" class="ask-list"></div><div id="askManual"></div>' +
+      '<p class="legal">Your name is never shared. Our team only sees how many guests asked for a place.</p>');
+    const input = document.getElementById('askQ');
+    const list = document.getElementById('askList');
+    const errEl = document.getElementById('askErr');
+    const manualEl = document.getElementById('askManual');
+    let seq = 0; let timer = null; let hits = [];
+    const done = (name, asks) => {
+      document.getElementById('askDone').innerHTML = '<div class="ask-done"><span class="ask-check">✓</span><div><b>You asked ' + esc(name) + ' to join</b><span>' +
+        (asks > 1 ? asks + ' people want them on BarChata. ' : '') + 'We\'ll tell you when they\'re on.</span></div></div>';
+      window.scrollTo(0, 0);
+    };
+    const ask = async (args, btn) => {
+      errEl.textContent = '';
+      if (btn) { btn.disabled = true; btn.textContent = '…'; }
+      const { data, error } = await sb.rpc('place_ask_join', Object.assign({ p_source: 'gift' }, args));
+      if (error) { errEl.textContent = error.message; if (btn) { btn.disabled = false; btn.textContent = 'Ask'; } return null; }
+      if (data && data.on_barchata) { errEl.textContent = (data.name || 'That place') + ' is already on BarChata.'; if (btn) btn.remove(); return null; }
+      done(data.name, data.asks || 1);
+      return data;
+    };
+    const paint = (q) => {
+      if (!hits.length) { list.innerHTML = '<p class="muted ask-none">No places found for "' + esc(q) + '".</p>'; }
+      else list.innerHTML = hits.map((h, i) =>
+        '<div class="ask-row"><span class="ask-tile">' + esc((h.name || '?').trim().charAt(0).toUpperCase()) + '</span>' +
+        '<span class="ask-main"><b>' + esc(h.name) + '</b><small>' + esc([h.address, h.city].filter(Boolean).join(' · ')) + '</small></span>' +
+        (h.on_barchata ? '<span class="pill ask-on">On BarChata</span>'
+          : h.asked ? '<span class="pill ask-asked">✓ Asked</span>'
+            : '<button type="button" class="ask-btn" data-i="' + i + '">Ask</button>') + '</div>').join('');
+      list.querySelectorAll('[data-i]').forEach((b) => {
+        b.onclick = async () => {
+          const h = hits[Number(b.dataset.i)];
+          const r = await ask(h.kind === 'open' ? { p_open_place: h.id } : { p_venue: h.id }, b);
+          if (r) { h.asked = true; paint(q); }
+        };
+      });
+      manualEl.innerHTML = '<button type="button" class="linkbtn ask-add" id="askAdd">+ Not in the list? Add it by name</button>';
+      document.getElementById('askAdd').onclick = () => {
+        manualEl.innerHTML = '<div class="card stack ask-form"><div class="field"><label for="askName">The place\'s name</label><input id="askName" maxlength="80" placeholder="e.g. Joe\'s Pub"></div>' +
+          '<div class="field"><label for="askCity">City</label><input id="askCity" maxlength="60" placeholder="e.g. Toronto"></div>' +
+          '<button type="button" class="btn" id="askSend">Ask them to join</button></div>';
+        const nm = document.getElementById('askName'); nm.value = input.value.trim(); nm.focus();
+        document.getElementById('askSend').onclick = async () => {
+          if (nm.value.trim().length < 2) { errEl.textContent = 'Type the place\'s name.'; return; }
+          const btn = document.getElementById('askSend'); btn.disabled = true; btn.textContent = 'Asking…';
+          const r = await ask({ p_name: nm.value.trim(), p_city: document.getElementById('askCity').value.trim() || null }, null);
+          if (r) { manualEl.innerHTML = ''; } else { btn.disabled = false; btn.textContent = 'Ask them to join'; }
+        };
+      };
+    };
+    const search = async () => {
+      const q = input.value.trim(); const my = ++seq;
+      if (q.length < 2) { list.innerHTML = ''; manualEl.innerHTML = ''; return; }
+      list.innerHTML = '<p class="muted ask-none">Searching…</p>';
+      const { data, error } = await sb.rpc('place_join_search', { p_q: q });
+      if (my !== seq) return;
+      if (error) { errEl.textContent = error.message; list.innerHTML = ''; return; }
+      errEl.textContent = ''; hits = data || []; paint(q);
+    };
+    input.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 300); };
+    input.focus();
   }
 
   function giftText(url, to, title) {
@@ -1615,6 +1689,11 @@
     if (/^\/gift\/?$/i.test(location.pathname)) {
       if (session) return viewSendGift(session);
       try { localStorage.setItem(RETURN, JSON.stringify({ path: '/gift', at: Date.now() })); } catch (e) {}
+      return viewAuth('signin');
+    }
+    if (/^\/gift\/ask\/?$/i.test(location.pathname)) {
+      if (session) return viewAskPlace();
+      try { localStorage.setItem(RETURN, JSON.stringify({ path: '/gift/ask', at: Date.now() })); } catch (e) {}
       return viewAuth('signin');
     }
     if (location.pathname.startsWith('/join')) return session ? viewHome(session) : viewAuth('signup');

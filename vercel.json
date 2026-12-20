@@ -57,6 +57,10 @@
       "destination": "/app"
     },
     {
+      "source": "/gift/ask",
+      "destination": "/app"
+    },
+    {
       "source": "/join",
       "destination": "/app"
     },
