@@ -1862,11 +1862,74 @@
   const billStar = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="' + starPath + '"/></svg>';
   const billStars = (attr, val, label) => '<span class="vz-stars" role="group" aria-label="' + esc(label) + '">' + [1, 2, 3, 4, 5].map((n) =>
     '<button type="button" class="vz-star' + (val && n <= val ? ' on' : '') + '" ' + attr + '="' + n + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + '">' + billStar + '</button>').join('') + '</span>';
+  // Dec 21, 2026 (Jericho: "this needs the avatars to be synched at all times"): the business's own picture, the same
+  // one the app shows (logo, else cover photo, else a live Google photo), and everyone on the bill with their own
+  // profile picture. The page re-reads the bill every 10 seconds, so friends appear as they join.
+  const billPic = (v) => v.avatar || v.logo_url || v.cover_image || '';
+  async function billVenueEnrich(v) {
+    if (!v || billPic(v)) return;
+    try {
+      const { data } = await sb.from('venues').select('logo_url, cover_image').eq('id', v.id).maybeSingle();
+      if (data) { v.logo_url = data.logo_url; v.cover_image = data.cover_image; }
+    } catch (e) { /* the letter shows */ }
+  }
+  async function billVenueGoogle(v) {
+    if (!v || billPic(v)) return;
+    try {
+      const { data } = await sb.functions.invoke('venue-photo', { body: { venue_id: v.id, max_width: 240, kind: 'page' } });
+      const url = data && data.photo && data.photo.url;
+      const el = document.getElementById('billVenuePic');
+      if (el && url && /^https:\/\//.test(url)) el.outerHTML = '<div class="img" id="billVenuePic" style="background-image:url(\'' + esc(url) + '\')"></div>';
+    } catch (e) { /* the letter stays */ }
+  }
+  const billVenueImg = (v) => {
+    const pic = billPic(v);
+    return '<div class="img" id="billVenuePic"' + (pic ? ' style="background-image:url(\'' + esc(pic) + '\')">' : '>' + initial(v.name)) + '</div>';
+  };
+  const billFace = (p) => {
+    const label = p.me ? 'You' : (p.name || 'Guest');
+    const pic = p.avatar_url && /^https:\/\//.test(p.avatar_url)
+      ? '<span class="bill-face-img" style="background-image:url(\'' + esc(p.avatar_url) + '\')"></span>'
+      : '<span class="bill-face-img none">' + initial(p.name || p.username || 'G') + '</span>';
+    return '<span class="bill-face' + (p.me ? ' me' : '') + '" title="' + esc(label) + '">' + pic + '<span class="bill-face-n">' + esc(label) + '</span></span>';
+  };
+  const billPeople = (s) => {
+    const people = Array.isArray(s.people) ? s.people : null;
+    if (!people) return '';
+    const open = Math.max(0, Number(s.seats_left) || 0);
+    const empty = Array.from({ length: Math.min(open, 6) }, () => '<span class="bill-face"><span class="bill-face-img open">+</span><span class="bill-face-n">Open</span></span>').join('');
+    return '<div class="card" id="billPeople"><b>At this table</b><p class="muted" style="margin:2px 0 10px">' +
+      people.length + ' joined · ' + s.seats + ' guest' + (s.seats === 1 ? '' : 's') + ' on the bill</p>' +
+      '<div class="bill-faces">' + people.map(billFace).join('') + empty + '</div></div><div class="gap"></div>';
+  };
+  // Phones: open this bill in the BarChata app (it has the same screen, and the app already has location).
+  const billIsPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+  const billOpenApp = (code) => billIsPhone()
+    ? '<a class="btn secondary bill-app" href="barchata://b/' + esc(code) + '">' + LOGO_IMG() + 'Open in the BarChata app</a><div class="gap"></div>'
+    : '';
+  function LOGO_IMG() { return '<img src="' + LOGO + '" alt="" width="22" height="22" style="border-radius:6px">'; }
+  let billTimer = null;
+  function billWatch(code) {
+    clearInterval(billTimer);
+    billTimer = setInterval(async () => {
+      if (billCodeFromPath() !== code || document.hidden) { if (billCodeFromPath() !== code) clearInterval(billTimer); return; }
+      try {
+        const { data } = await sb.rpc('bill_share_preview', { p_code: code });
+        if (!data || !data.ok) return;
+        const box = document.getElementById('billPeople');
+        if (box && Array.isArray(data.people)) box.outerHTML = billPeople(data).replace(/<div class="gap"><\/div>$/, '');
+        const pic = document.getElementById('billVenuePic');
+        const fresh = billPic(data.venue || {});
+        if (pic && fresh && !pic.style.backgroundImage.includes(fresh)) pic.outerHTML = billVenueImg(data.venue);
+      } catch (e) { /* try again next time */ }
+    }, 10000);
+  }
   const billHead = (s) => {
     const v = s.venue || {};
     const where = ['Order #' + s.order_number, s.table ? 'Table ' + s.table : '', v.city || ''].filter(Boolean).join(' · ');
-    return header() + '<p class="gift-kicker">Rate your visit</p><div class="card"><div class="venue">' + venueImg(v) +
-      '<div><div class="name">' + esc(v.name) + '</div><div class="muted">' + esc(where) + '</div></div></div></div><div class="gap"></div>';
+    return header() + '<p class="gift-kicker">Rate your visit</p><div class="card"><div class="venue">' + billVenueImg(v) +
+      '<div><div class="name">' + esc(v.name) + '</div><div class="muted">' + esc(where) + '</div></div></div></div><div class="gap"></div>' +
+      billPeople(s);
   };
 
   async function viewBill(code) {
@@ -1875,7 +1938,8 @@
       try { localStorage.setItem(RETURN, JSON.stringify({ path: '/b/' + code, at: Date.now() })); } catch (e) {}
       render(header() + '<div class="center"><div class="gift-badge">' + billStar + '</div><h1>Rate your visit</h1>' +
         '<p class="sub">Everyone at the table can rate the place and earn their share of the Hearts on this bill. Sign in to BarChata to join it. It takes a few seconds.</p>' +
-        '<div class="stack" style="width:100%"><a class="btn" href="/app?mode=signup" data-link>Create a free account</a><a class="btn secondary" href="/app?mode=signin" data-link>I have an account</a></div></div>' +
+        '<div class="stack" style="width:100%">' + (billIsPhone() ? '<a class="btn" href="barchata://b/' + esc(code) + '">Open in the BarChata app</a>' : '') +
+        '<a class="btn' + (billIsPhone() ? ' secondary' : '') + '" href="/app?mode=signup" data-link>Create a free account</a><a class="btn secondary" href="/app?mode=signin" data-link>I have an account</a></div></div>' +
         appBanner());
       return;
     }
@@ -1887,6 +1951,7 @@
         '<div class="stack" style="width:100%"><a class="btn secondary" href="/app" data-link>Go to BarChata</a></div></div>');
       return;
     }
+    await billVenueEnrich(s.venue);
     if (s.joined) return viewBillRate(code, s, '');
     const v = s.venue || {};
     const closed = s.join_until && new Date(s.join_until).getTime() < Date.now();
@@ -1898,11 +1963,13 @@
     else offer = '<b>Earn ' + nHearts(s.hearts_each) + ' Hearts for your share</b><p class="muted">' + s.seats_left + ' of ' + s.seats +
       ' spot' + (s.seats === 1 ? '' : 's') + ' left on this bill. You need to be at ' + esc(v.name) + ' with location on; we check you in if you aren\'t yet.</p>';
     const canJoin = !closed && (s.is_payer || s.seats_left > 0);
-    render(billHead(s) +
+    render(billHead(s) + billOpenApp(code) +
       '<div class="card bill-offer">' + offer + '</div><div class="gap"></div>' +
       (items ? '<div class="card"><b>On this bill</b><ul class="bill-list">' + items + '</ul></div><div class="gap"></div>' : '') +
       (canJoin ? '<button class="btn" type="button" id="billJoin">Join the bill</button><p class="bill-err" id="billErr" role="alert"></p>' : '') +
       '<p class="legal">Your location is only used to check you are at ' + esc(v.name) + ' and is not saved.</p>' + appBanner());
+    billVenueGoogle(v);
+    billWatch(code);
     const b = document.getElementById('billJoin');
     if (!b) return;
     b.onclick = async () => {
@@ -1912,8 +1979,11 @@
       const fix = await locate();
       if (!fix || fix.lat == null) {
         b.disabled = false; b.textContent = 'Join the bill';
+        const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         err.textContent = fix && fix.error === 'denied'
-          ? 'Location is off for this site. Allow location for barchata.com in your browser settings, then try again.'
+          ? (ios
+            ? 'Safari can\'t use your location. Tap "Open in the BarChata app" above, or turn on Settings > Privacy & Security > Location Services > Safari Websites, then try again.'
+            : 'Location is off for this site. Tap "Open in the BarChata app" above, or allow location for barchata.com in your browser settings, then try again.')
           : 'We couldn\'t find your location. Step near a window or turn on Wi-Fi, then try again.';
         return;
       }
@@ -1925,6 +1995,7 @@
         err.textContent = (r && r.message) || 'Could not join the bill. Try again.';
         return;
       }
+      if (r.venue && !billPic(r.venue)) { r.venue.logo_url = v.logo_url; r.venue.cover_image = v.cover_image; }
       viewBillRate(code, r, r.message || '');
     };
   }
@@ -1955,6 +2026,9 @@
       '<p class="muted bill-verified">Your review shows as a verified visit.</p></div><div class="gap"></div>' +
       (items ? '<div class="card"><b>Rate what you had</b><div class="bill-items">' + items + '</div></div>' : '') +
       appBanner());
+    await billVenueEnrich(v);
+    billVenueGoogle(v);
+    billWatch(code);
     const paint = (attr, n) => document.querySelectorAll('[' + attr + ']').forEach((x) => x.classList.toggle('on', Number(x.getAttribute(attr)) <= n));
     const saveReview = async (rating, content) => {
       const row = { user_id: uid, venue_id: v.id, rating };

@@ -383,3 +383,10 @@ a.cz-pill.on{color:#000}
 .bill-item .vz-star{width:34px;height:34px}
 .bill-item .vz-star svg{width:22px;height:22px}
 .gift-badge>svg{fill:currentColor;width:30px;height:30px}
+.bill-faces{display:flex;flex-wrap:wrap;gap:12px}
+.bill-face{display:flex;flex-direction:column;align-items:center;gap:4px;width:56px}
+.bill-face-img{width:48px;height:48px;border-radius:50%;background:var(--card2) center/cover no-repeat;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--brand);font-family:"DM Sans";font-size:18px}
+.bill-face.me .bill-face-img{border-color:var(--brand)}
+.bill-face-img.open{border-style:dashed;color:var(--text3);background:none;font-weight:600}
+.bill-face-n{font-size:12px;color:var(--text2);max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bill-app img{flex:none}
