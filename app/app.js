@@ -1957,12 +1957,13 @@
     const closed = s.join_until && new Date(s.join_until).getTime() < Date.now();
     const items = (s.items || []).map((i) => '<li>' + (i.quantity > 1 ? i.quantity + ' × ' : '') + esc(i.name) + '</li>').join('');
     let offer;
-    if (closed) offer = '<b>This bill is closed for joining.</b><p class="muted">Friends can join for 3 hours after the bill is paid, while they are at ' + esc(v.name) + '.</p>';
+    if (s.is_staff) offer = '<b>You run ' + esc(v.name) + '</b><p class="muted">Owners and staff can\'t join a guest\'s bill or earn Hearts on it. Your guests scan the QR on their receipt to join, and you\'ll see them here as they do.</p>';
+    else if (closed) offer = '<b>This bill is closed for joining.</b><p class="muted">Friends can join for 3 hours after the bill is paid, while they are at ' + esc(v.name) + '.</p>';
     else if (s.is_payer) offer = '<b>You paid this bill</b><p class="muted">You already earned ' + nHearts(s.payer_hearts) + ' Hearts. Join to rate your visit.</p>';
     else if (s.seats_left <= 0) offer = '<b>Everyone on this bill already joined.</b><p class="muted">The bill is for ' + s.seats + ' guest' + (s.seats === 1 ? '' : 's') + '. Ask your server to add guests to the bill next time.</p>';
     else offer = '<b>Earn ' + nHearts(s.hearts_each) + ' Hearts for your share</b><p class="muted">' + s.seats_left + ' of ' + s.seats +
       ' spot' + (s.seats === 1 ? '' : 's') + ' left on this bill. You need to be at ' + esc(v.name) + ' with location on; we check you in if you aren\'t yet.</p>';
-    const canJoin = !closed && (s.is_payer || s.seats_left > 0);
+    const canJoin = !s.is_staff && !closed && (s.is_payer || s.seats_left > 0);
     render(billHead(s) + billOpenApp(code) +
       '<div class="card bill-offer">' + offer + '</div><div class="gap"></div>' +
       (items ? '<div class="card"><b>On this bill</b><ul class="bill-list">' + items + '</ul></div><div class="gap"></div>' : '') +
