@@ -13,6 +13,7 @@
           "/venue/*",
           "/events",
           "/scan/*",
+          "/b/*",
           "NOT /privacy",
           "NOT /terms",
           "NOT /community",
