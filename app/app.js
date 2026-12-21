@@ -71,7 +71,7 @@
       const v = JSON.parse(localStorage.getItem(RETURN) || 'null');
       if (!v) return null;
       localStorage.removeItem(RETURN);
-      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift|gift\/ask|g\/[A-Za-z0-9-]{8,12})$/.test(v.path) ? v.path : null;
+      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift|gift\/ask|g\/[A-Za-z0-9-]{8,12}|b\/[A-Z0-9]{10})$/.test(v.path) ? v.path : null;
     } catch (e) { return null; }
   }
 
@@ -1854,6 +1854,138 @@
     };
   }
 
+  // ------------------------------------------------------------------ shared bill (Dec 21, 2026)
+  // barchata.com/b/<code>: the "Rate your visit" QR on a BarChata register receipt. Everyone at the table signs in,
+  // joins the bill while they're at the place (location and check-in, checked by the server), earns their share of
+  // the bill's Hearts and rates the place and what they had. The payer (the member on the bill) rates only.
+  const billCodeFromPath = () => { const m = location.pathname.match(/^\/b\/([A-Za-z0-9]{10})\/?$/); return m ? m[1].toUpperCase() : null; };
+  const billStar = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="' + starPath + '"/></svg>';
+  const billStars = (attr, val, label) => '<span class="vz-stars" role="group" aria-label="' + esc(label) + '">' + [1, 2, 3, 4, 5].map((n) =>
+    '<button type="button" class="vz-star' + (val && n <= val ? ' on' : '') + '" ' + attr + '="' + n + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + '">' + billStar + '</button>').join('') + '</span>';
+  const billHead = (s) => {
+    const v = s.venue || {};
+    const where = ['Order #' + s.order_number, s.table ? 'Table ' + s.table : '', v.city || ''].filter(Boolean).join(' · ');
+    return header() + '<p class="gift-kicker">Rate your visit</p><div class="card"><div class="venue">' + venueImg(v) +
+      '<div><div class="name">' + esc(v.name) + '</div><div class="muted">' + esc(where) + '</div></div></div></div><div class="gap"></div>';
+  };
+
+  async function viewBill(code) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      try { localStorage.setItem(RETURN, JSON.stringify({ path: '/b/' + code, at: Date.now() })); } catch (e) {}
+      render(header() + '<div class="center"><div class="gift-badge">' + billStar + '</div><h1>Rate your visit</h1>' +
+        '<p class="sub">Everyone at the table can rate the place and earn their share of the Hearts on this bill. Sign in to BarChata to join it. It takes a few seconds.</p>' +
+        '<div class="stack" style="width:100%"><a class="btn" href="/app?mode=signup" data-link>Create a free account</a><a class="btn secondary" href="/app?mode=signin" data-link>I have an account</a></div></div>' +
+        appBanner());
+      return;
+    }
+    loading();
+    const { data: s, error } = await sb.rpc('bill_share_preview', { p_code: code });
+    if (error || !s || !s.ok) {
+      render(header() + '<div class="center"><div class="gift-badge off">' + billStar + '</div><h1>Bill not found</h1><p class="sub">' +
+        esc((s && s.message) || 'Check the code under the QR on your receipt. It looks like T226RAXF5C.') + '</p>' +
+        '<div class="stack" style="width:100%"><a class="btn secondary" href="/app" data-link>Go to BarChata</a></div></div>');
+      return;
+    }
+    if (s.joined) return viewBillRate(code, s, '');
+    const v = s.venue || {};
+    const closed = s.join_until && new Date(s.join_until).getTime() < Date.now();
+    const items = (s.items || []).map((i) => '<li>' + (i.quantity > 1 ? i.quantity + ' × ' : '') + esc(i.name) + '</li>').join('');
+    let offer;
+    if (closed) offer = '<b>This bill is closed for joining.</b><p class="muted">Friends can join for 3 hours after the bill is paid, while they are at ' + esc(v.name) + '.</p>';
+    else if (s.is_payer) offer = '<b>You paid this bill</b><p class="muted">You already earned ' + nHearts(s.payer_hearts) + ' Hearts. Join to rate your visit.</p>';
+    else if (s.seats_left <= 0) offer = '<b>Everyone on this bill already joined.</b><p class="muted">The bill is for ' + s.seats + ' guest' + (s.seats === 1 ? '' : 's') + '. Ask your server to add guests to the bill next time.</p>';
+    else offer = '<b>Earn ' + nHearts(s.hearts_each) + ' Hearts for your share</b><p class="muted">' + s.seats_left + ' of ' + s.seats +
+      ' spot' + (s.seats === 1 ? '' : 's') + ' left on this bill. You need to be at ' + esc(v.name) + ' with location on; we check you in if you aren\'t yet.</p>';
+    const canJoin = !closed && (s.is_payer || s.seats_left > 0);
+    render(billHead(s) +
+      '<div class="card bill-offer">' + offer + '</div><div class="gap"></div>' +
+      (items ? '<div class="card"><b>On this bill</b><ul class="bill-list">' + items + '</ul></div><div class="gap"></div>' : '') +
+      (canJoin ? '<button class="btn" type="button" id="billJoin">Join the bill</button><p class="bill-err" id="billErr" role="alert"></p>' : '') +
+      '<p class="legal">Your location is only used to check you are at ' + esc(v.name) + ' and is not saved.</p>' + appBanner());
+    const b = document.getElementById('billJoin');
+    if (!b) return;
+    b.onclick = async () => {
+      const err = document.getElementById('billErr');
+      err.textContent = '';
+      b.disabled = true; b.textContent = 'Checking you are at ' + (v.name || 'the place') + '…';
+      const fix = await locate();
+      if (!fix || fix.lat == null) {
+        b.disabled = false; b.textContent = 'Join the bill';
+        err.textContent = fix && fix.error === 'denied'
+          ? 'Location is off for this site. Allow location for barchata.com in your browser settings, then try again.'
+          : 'We couldn\'t find your location. Step near a window or turn on Wi-Fi, then try again.';
+        return;
+      }
+      let r = null;
+      try { const res = await sb.rpc('bill_share_join', { p_code: code, p_lat: fix.lat, p_lng: fix.lng }); r = res.error ? { ok: false, message: res.error.message } : res.data; }
+      catch (e) { r = { ok: false, message: 'No internet connection. Try again.' }; }
+      if (!r || !r.ok) {
+        b.disabled = false; b.textContent = 'Join the bill';
+        err.textContent = (r && r.message) || 'Could not join the bill. Try again.';
+        return;
+      }
+      viewBillRate(code, r, r.message || '');
+    };
+  }
+
+  // After joining: rate the place (a verified rating) and each thing on the bill. Every tap saves.
+  async function viewBillRate(code, s, msg) {
+    const v = s.venue || {};
+    const { data: { session } } = await sb.auth.getSession();
+    const uid = session && session.user && session.user.id;
+    let mine = null; let itemRates = {};
+    try {
+      const [{ data: rv }, { data: ir }] = await Promise.all([
+        sb.from('venue_reviews').select('rating, content').eq('venue_id', v.id).eq('user_id', uid).maybeSingle(),
+        sb.from('item_reviews').select('item_index, rating').eq('bill_share_id', s.share_id),
+      ]);
+      mine = rv || null;
+      (ir || []).forEach((x) => { itemRates[x.item_index] = x.rating; });
+    } catch (e) { /* show empty stars */ }
+    const earned = Number(s.hearts != null ? s.hearts : s.my_hearts) || 0;
+    const banner = msg || (earned > 0 ? 'You earned ' + nHearts(earned) + ' Hearts for your share of the bill.' : 'You joined this bill.');
+    const items = (s.items || []).map((i) => '<div class="bill-item"><span>' + (i.quantity > 1 ? i.quantity + ' × ' : '') + esc(i.name) + '</span>' +
+      billStars('data-ir' + i.index, itemRates[i.index], 'Rate ' + i.name) + '</div>').join('');
+    render(billHead(s) +
+      '<div class="bill-ok">' + esc(banner) + '</div><div class="gap"></div>' +
+      '<div class="card"><b>How was ' + esc(v.name) + '?</b><div class="bill-place">' + billStars('data-vr', mine && mine.rating, 'Rate ' + v.name) + '</div>' +
+      '<textarea class="bill-note" id="billNote" maxlength="1000" rows="3" placeholder="Tell others what you liked (optional)">' + esc((mine && mine.content) || '') + '</textarea>' +
+      '<button class="btn secondary sm" type="button" id="billSaveNote">Save review</button>' +
+      '<p class="muted bill-verified">Your review shows as a verified visit.</p></div><div class="gap"></div>' +
+      (items ? '<div class="card"><b>Rate what you had</b><div class="bill-items">' + items + '</div></div>' : '') +
+      appBanner());
+    const paint = (attr, n) => document.querySelectorAll('[' + attr + ']').forEach((x) => x.classList.toggle('on', Number(x.getAttribute(attr)) <= n));
+    const saveReview = async (rating, content) => {
+      const row = { user_id: uid, venue_id: v.id, rating };
+      if (content != null) row.content = content;
+      const { error } = await sb.from('venue_reviews').upsert(row, { onConflict: 'user_id,venue_id' });
+      if (error) throw error;
+    };
+    let placeRating = (mine && mine.rating) || 0;
+    document.querySelectorAll('[data-vr]').forEach((x) => { x.onclick = async () => {
+      const n = Number(x.getAttribute('data-vr')); const prev = placeRating;
+      placeRating = n; paint('data-vr', n);
+      try { await saveReview(n, null); toast('Thanks! Your rating is saved.'); }
+      catch (e) { placeRating = prev; paint('data-vr', prev); toast(/own business/i.test(e.message || '') ? 'You can’t rate your own business.' : 'Could not save your rating. Try again.'); }
+    }; });
+    document.getElementById('billSaveNote').onclick = async () => {
+      if (!placeRating) { toast('Tap the stars for ' + (v.name || 'the place') + ' first.'); return; }
+      try { await saveReview(placeRating, document.getElementById('billNote').value.trim().slice(0, 1000)); toast('Thanks! Your review is saved.'); }
+      catch (e) { toast('Could not save your review. Try again.'); }
+    };
+    (s.items || []).forEach((i) => {
+      const attr = 'data-ir' + i.index;
+      document.querySelectorAll('[' + attr + ']').forEach((x) => { x.onclick = async () => {
+        const n = Number(x.getAttribute(attr)); const prev = itemRates[i.index] || 0;
+        itemRates[i.index] = n; paint(attr, n);
+        const { data, error } = await sb.rpc('review_bill_item', { p_share: s.share_id, p_item_index: i.index, p_rating: n, p_comment: null });
+        if (error || !data || !data.ok) { itemRates[i.index] = prev; paint(attr, prev); toast((data && data.message) || 'Could not save that rating. Try again.'); }
+        else toast('Saved: ' + i.name);
+      }; });
+    });
+  }
+
   async function route() {
     stopWaitTimer();
     const params = new URLSearchParams(location.search);
@@ -1866,6 +1998,8 @@
     if (wjoin) return viewWaitJoin(wjoin); // join a waitlist from the QR at the door
     const gift = giftCodeFromPath();
     if (gift) return viewGift(gift); // a friend's gift: no account needed
+    const bill = billCodeFromPath();
+    if (bill) return viewBill(bill); // a shared bill: friends at the table rate and earn their share
     const code = scanCodeFromPath();
     if (code && STAFF_CODE.test(code)) return viewStaffCode(code);
     if (code) return viewScan(code);

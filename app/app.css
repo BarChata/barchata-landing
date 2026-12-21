@@ -367,3 +367,19 @@ a.cz-pill.on{color:#000}
 .wait-sizes button{height:52px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:800;cursor:pointer}
 .wait-sizes button.on{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
 #wjSwap{align-self:flex-start;margin-top:-4px}
+
+/* Shared bill (Dec 21, 2026): barchata.com/b/<code> */
+.bill-offer b{display:block;font-size:17px;margin-bottom:4px}
+.bill-list{margin:8px 0 0;padding-left:18px;color:var(--text2);font-size:15px;line-height:1.6}
+.bill-err{color:var(--err);font-size:14px;margin-top:10px;text-align:center;min-height:1em}
+.bill-ok{background:rgba(52,199,89,.12);color:var(--ok);border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;line-height:1.4}
+.bill-place{margin:10px 0 12px}
+.bill-note{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:15px;padding:10px 12px;resize:vertical;margin-bottom:10px}
+.bill-verified{margin-top:10px}
+.bill-items{display:flex;flex-direction:column;margin-top:6px}
+.bill-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.bill-item:first-child{border-top:0}
+.bill-item span:first-child{font-size:15px;min-width:0;overflow-wrap:anywhere}
+.bill-item .vz-star{width:34px;height:34px}
+.bill-item .vz-star svg{width:22px;height:22px}
+.gift-badge>svg{fill:currentColor;width:30px;height:30px}
