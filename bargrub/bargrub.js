@@ -268,7 +268,7 @@
   function loadPlaces() { return rpc('bargrub_places', { p_lat: pos && pos.lat, p_lng: pos && pos.lng }).then(function (d) { places = d || []; paint(); }); }
   function loadInfo() {
     return rpc('bargrub_menu', { p_venue: vid }).then(function (d) {
-      if (!d) { info = null; closeSheet(); message('Not on BarGrub right now', 'This place isn\'t taking orders ahead. See who is.', '<a class="cta" style="max-width:240px;text-decoration:none" href="/bargrub">See places</a>'); return; }
+      if (!d) { info = null; closeSheet(); message('Not on BarGrub right now', 'This place isn\'t taking orders ahead. See who is.', '<a class="cta" style="max-width:240px;text-decoration:none" href="/bargrub">See places</a>' + (user ? '' : '<button class="lk" data-signin>On this team? Sign in</button>')); return; }
       var strip = function (x) { return x && JSON.stringify(Object.assign({}, x, { local: '' })); }, changed = strip(d) !== strip(info); info = d; document.title = d.venue.name + ' · BarGrub';
       if (!changed) return;
       dropGone(); paint();
