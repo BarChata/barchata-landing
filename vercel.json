@@ -69,6 +69,14 @@
       "destination": "/t"
     },
     {
+      "source": "/bargrub/order/:id",
+      "destination": "/bargrub"
+    },
+    {
+      "source": "/bargrub/:id",
+      "destination": "/bargrub"
+    },
+    {
       "source": "/gift",
       "destination": "/app"
     },

@@ -71,7 +71,7 @@
       const v = JSON.parse(localStorage.getItem(RETURN) || 'null');
       if (!v) return null;
       localStorage.removeItem(RETURN);
-      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift|gift\/ask|g\/[A-Za-z0-9-]{8,12}|b\/[A-Z0-9]{10})$/.test(v.path) ? v.path : null;
+      return Date.now() - v.at < 30 * 60 * 1000 && /^\/(play(\/[A-Za-z0-9]{6})?|gift|gift\/ask|g\/[A-Za-z0-9-]{8,12}|b\/[A-Z0-9]{10}|bargrub(\/[0-9a-f-]{36})?)$/.test(v.path) ? v.path : null;
     } catch (e) { return null; }
   }
 
