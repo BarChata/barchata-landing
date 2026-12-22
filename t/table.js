@@ -83,7 +83,7 @@
     if (loose.length) groups.push({ id: 'more', name: groups.length ? 'More' : 'Menu', items: loose });
     groups = groups.filter(function (g) { return g.items.length; });
     if (!cat && groups[0]) cat = groups[0].id;
-    app.innerHTML = '<div class="hd">' + (url ? '<img class="av" src="' + esc(url) + '" alt="">' : '<div class="av" aria-hidden="true">' + esc((v.name || '?').charAt(0)) + '</div>') +
+    app.innerHTML = '<div class="hd">' + (url ? '<img class="av" src="' + esc(url) + '" alt="" data-i="' + esc((v.name || '?').charAt(0)) + '">' : '<div class="av" aria-hidden="true">' + esc((v.name || '?').charAt(0)) + '</div>') +
       '<div><h1>' + esc(v.name) + '</h1><p class="sub">' + (info.open ? 'Order here, we bring it to you' : 'Menu') + '</p></div><div class="tbl">Table<b>' + esc(info.table) + '</b></div></div>' +
       (info.calls ? '<div class="acts">' + [['server', BELL, 'Call server', 'Server is coming'], ['bill', BILL, 'Bill please', 'Bill is coming']].map(function (a) { var on = called(a[0]); return '<button class="act' + (on ? ' on' : '') + '" data-call="' + a[0] + '"' + (on ? ' disabled' : '') + '>' + a[1] + (on ? 'Staff told' : a[2]) + '</button>'; }).join('') + '</div>' : '') +
       (!info.open ? '<div class="note"><b>Phone ordering is off right now.</b> Have a look at the menu and order with your server.</div>' : '') +
@@ -200,9 +200,14 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet && !sending) { keep(); closeSheet(); } });
   function spy() {
     if (Date.now() < (spy.hold || 0)) return;
-    var now = null; document.querySelectorAll('section').forEach(function (s) { if (s.getBoundingClientRect().top < 90) now = s.id.slice(2); });
+    var all = document.querySelectorAll('section'), now = all[0] ? all[0].id.slice(2) : null; all.forEach(function (s) { if (s.getBoundingClientRect().top < 90) now = s.id.slice(2); });
     if (now && now !== cat) { cat = now; document.querySelectorAll('.cat').forEach(function (c) { var on = c.dataset.cat === cat; c.classList.toggle('on', on); if (on) c.parentNode.scrollTo({ left: c.offsetLeft - 60, behavior: 'smooth' }); }); }
   }
+  // a picture that won't load: the business shows its initial, a menu item shows no picture
+  document.addEventListener('error', function (e) {
+    var g = e.target; if (!g || g.tagName !== 'IMG' || !app.contains(g)) return;
+    if (g.dataset.i) { var d = document.createElement('div'); d.className = 'av'; d.textContent = g.dataset.i; g.replaceWith(d); } else if (g.closest('.it')) g.remove();
+  }, true);
   window.addEventListener('scroll', spy, { passive: true });
 
   // ---------------------------------------------------------------- loading and keeping up to date
