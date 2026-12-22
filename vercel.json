@@ -65,6 +65,10 @@
       "destination": "/app"
     },
     {
+      "source": "/t/:code",
+      "destination": "/t"
+    },
+    {
       "source": "/gift",
       "destination": "/app"
     },
