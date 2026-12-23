@@ -172,7 +172,7 @@
       (open ? '<div class="ft"><div class="qty"><button data-q="-1" aria-label="One less">−</button><b>' + sheet.q + '</b><button data-q="1" aria-label="One more">+</button></div><button class="cta sp" data-add><span>Add</span><span>' + money((unit(i) + optCents(i, sheet.opts)) * sheet.q) + '</span></button></div>' : '');
   }
   function cartSheet() {
-    var live = liveOrder(), tz = info.venue.timezone, tax = taxCents();
+    var live = info.venue.is_demo ? null : liveOrder(), tz = info.venue.timezone, tax = taxCents();
     return '<div class="body"><div class="shh"><div><h1>Your order</h1><p class="sub">Pick up at ' + esc(info.venue.name) + '</p></div><button class="x" data-x aria-label="Close">×</button></div><div>' +
       cart.map(function (l, n) { var i = itemOf(l.id), o = optNames(i, l.opts); if (l.note) o.push('“' + l.note + '”'); return '<div class="li"><div><b>' + esc(i.name) + '</b>' + (o.length ? '<p>' + esc(o.join(', ')) + '</p>' : '') + '<p>' + money(lineCents(l)) + '</p></div><div class="qty s"><button data-lq="' + n + ',-1" aria-label="One less ' + esc(i.name) + '">−</button><b>' + l.q + '</b><button data-lq="' + n + ',1" aria-label="One more ' + esc(i.name) + '">+</button></div></div>'; }).join('') + '</div>' +
       '<div class="f"><label for="slot">When?</label><div class="seg"><button data-asap class="' + (sheet.later ? '' : 'on') + '" aria-pressed="' + !sheet.later + '">As soon as possible</button><button data-later class="' + (sheet.later ? 'on' : '') + '" aria-pressed="' + !!sheet.later + '"' + (info.slots.length ? '' : ' disabled') + '>Pick a time</button></div>' +
@@ -183,7 +183,7 @@
         '<div class="f"><label for="cnote">Note <small>(optional)</small></label><input id="cnote" maxlength="200" placeholder="I\'ll park out front" value="' + esc(me.note) + '"></div>' : '') +
       '<div class="sum"><p><span>Subtotal</span><span>' + money(cartCents()) + '</span></p>' + (tax ? '<p><span>Tax</span><span>' + money(tax) + '</span></p>' : '') + '<div class="tot"><span>To pay at pickup</span><span>' + money(cartCents() + tax) + '</span></div></div>' +
       '<p class="err" id="cerr" role="alert">' + esc(sheet.err || '') + '</p></div>' +
-      (live ? '<div class="ft col"><p class="sub">You already have an order on the way. Pick it up first, then order again.</p><a class="cta" style="text-decoration:none" href="/bargrub/order/' + live.id + '">See my order</a></div>'
+      (live ? '<div class="ft col"><p class="sub">Not sent yet. You already have an order being made, and it\'s one at a time. This one is saved until you pick that up.</p><a class="cta" style="text-decoration:none" href="/bargrub/order/' + live.id + '">See my order</a></div>'
         : user ? '<div class="ft"><button class="cta" data-send' + (sending ? ' disabled' : '') + '>' + (sending ? 'Sending…' : 'Send order') + '</button></div>'
         : '<div class="ft col"><button class="cta" data-signin>Sign in to order</button><button class="lk" data-signup>New here? Join free</button></div>');
   }
