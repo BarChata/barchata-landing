@@ -28,16 +28,19 @@
   const sb = window.supabase.createClient(cfg.url, cfg.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'bc-web-auth' },
   });
+  // www.barchata.com works too, but sign-in only returns to barchata.com (Supabase's allowed list).
+  const AUTH_HOME = location.hostname === 'www.barchata.com' ? 'https://barchata.com' : location.origin;
   const $app = document.getElementById('app');
   const MIN_AGE = 18;
   const PENDING = 'bc_pending_scan';
   const APP_STORE_LIVE = true; // flip when the App Store listing is approved
+  const STORE_A = '<svg viewBox="0 0 256 315" width="18" height="22" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M213.803 167.03c.442 47.58 41.74 63.413 42.197 63.615c-.35 1.116-6.599 22.563-21.757 44.716c-13.104 19.153-26.705 38.235-48.13 38.63c-21.05.388-27.82-12.483-51.888-12.483c-24.061 0-31.582 12.088-51.51 12.871c-20.68.783-36.428-20.71-49.64-39.793c-27-39.033-47.633-110.3-19.928-158.406c13.763-23.89 38.36-39.017 65.056-39.405c20.307-.387 39.475 13.662 51.889 13.662c12.406 0 35.699-16.895 60.186-14.414c10.25.427 39.026 4.14 57.503 31.186c-1.49.923-34.335 20.044-33.978 59.822M174.24 50.199c10.98-13.29 18.369-31.79 16.353-50.199c-15.826.636-34.962 10.546-46.314 23.828c-10.173 11.763-19.082 30.589-16.678 48.633c17.64 1.365 35.66-8.964 46.64-22.262"/></svg>', STORE_G = '<svg viewBox="0 0 256 283" width="19" height="21" aria-hidden="true" style="flex:none"><path fill="#ea4335" d="M119.553 134.916L1.06 259.061a32.14 32.14 0 0 0 47.062 19.071l133.327-75.934z"/><path fill="#fbbc04" d="M239.37 113.814L181.715 80.79l-64.898 56.95l65.162 64.28l57.216-32.67a31.345 31.345 0 0 0 0-55.537z"/><path fill="#4285f4" d="M1.06 23.487A30.6 30.6 0 0 0 0 31.61v219.327a32.3 32.3 0 0 0 1.06 8.124l122.555-120.966z"/><path fill="#34a853" d="m120.436 141.274l61.278-60.483L48.564 4.503A32.85 32.85 0 0 0 32.051 0C17.644-.028 4.978 9.534 1.06 23.399z"/></svg>';
   const PLAY_STORE_LIVE = true; // flip when the Google Play listing is live
 
   // ------------------------------------------------------------------ helpers
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200); };
-  const render = (html) => { $app.innerHTML = html; window.scrollTo(0, 0); };
+  const render = (html, auth) => { $app.classList.toggle('auth', !!auth); $app.innerHTML = html; window.scrollTo(0, 0); };
   const go = (path) => { history.pushState({}, '', path); route(); };
   const loading = () => render('<div class="center"><div class="spinner"></div></div>');
   const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase());
@@ -101,8 +104,8 @@
     if (data && data.found) return '@' + h + ' is taken. Try another.';
     return null;
   }
-  async function saveHandle(uid, h) {
-    return sb.from('profiles').update({ username: h, full_name: h }).eq('id', uid);
+  async function saveHandle(uid, h, name) {
+    return sb.from('profiles').update({ username: h, full_name: name || h }).eq('id', uid);
   }
 
   const SCAN_COLS = 'id, name, address, city, cover_image, logo_url, is_active, primary_barcode, owner_id, wifi_ssid, country, lat, lng, timezone';
@@ -501,7 +504,7 @@
       const r = await fetch(cfg.url + '/functions/v1/wallet-pass', {
         method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + session.access_token },
         // The card is made in the phone's light/dark look at this moment (Wallet cards keep one look).
-        body: JSON.stringify({ action: kind === 'apple' ? 'apple_link' : 'google_link', venue_id: ext.v.id, theme: phoneLook() }),
+        body: JSON.stringify({ action: kind === 'apple' ? 'apple_link' : 'google_link', venue_id: ext.v.id, theme: lookNow() }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.url) throw new Error(d.error || 'Could not make your card. Try again.');
@@ -1112,24 +1115,126 @@
     return '<p class="legal">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>. BarChata is for people of legal drinking age.</p>';
   }
 
-  function viewAuth(mode) {
+  // ---- Sign in, join and password pages (Dec 24, 2026): the same look as Biz, Partners and Marketplace.
+  // Google and Apple come back to /app/oauth. That address must be on the sign-in server's allowed list
+  // (Supabase, Authentication, URL Configuration) before SOCIAL_SIGNIN is turned on.
+  const SOCIAL_SIGNIN = true;
+  const G_ICON = '<svg viewBox="0 0 256 262" width="18" height="18" aria-hidden="true"><path fill="#4285f4" d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622l38.755 30.023l2.685.268c24.659-22.774 38.875-56.282 38.875-96.027"/><path fill="#34a853" d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055c-34.523 0-63.824-22.773-74.269-54.25l-1.531.13l-40.298 31.187l-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1"/><path fill="#fbbc05" d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82c0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602z"/><path fill="#eb4335" d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0C79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251"/></svg>';
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>';
+  const lookNow = () => document.documentElement.dataset.theme || phoneLook();
+  function flipLook() {
+    const next = lookNow() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      const shared = /(^|\.)barchata\.com$/.test(location.hostname) ? '; domain=.barchata.com' : '';
+      document.cookie = 'bc_theme=' + next + '; path=/; max-age=31536000; samesite=lax' + shared + (location.protocol === 'https:' ? '; secure' : '');
+    } catch (e) { /* cookies blocked: it holds until the page closes */ }
+    paintMode();
+  }
+  function paintMode() {
+    const b = document.getElementById('auMode'); if (!b) return;
+    const dark = lookNow() === 'dark';
+    b.innerHTML = dark ? SUN : MOON;
+    b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    b.title = b.getAttribute('aria-label');
+  }
+  const pwField = (id, label, auto, right) =>
+    '<div class="field"><div class="lab"><label for="' + id + '">' + label + '</label>' + (right || '') + '</div><div class="pw"><input id="' + id + '" type="password" autocomplete="' + auto + '" minlength="6" required><button type="button" data-eye="' + id + '" aria-label="Show password">' + EYE + '</button></div></div>';
+  function authPage(html) {
+    render('<div class="au"><div class="au-side"><div class="au-bar"><a class="au-logo" href="/app" data-link><img src="' + LOGO + '" alt="">BarChata</a><button type="button" class="au-mode" id="auMode"></button></div>' +
+      '<main class="au-col">' + html + '</main></div>' +
+      '<aside class="au-poster" aria-hidden="true"><div class="au-rcpt"><div class="au-slot"></div><div class="au-clip"><div class="au-paper"><div class="au-head"><img src="' + LOGO + '" alt="">BarChata</div><hr>' +
+      '<ul><li>Check in</li><li>Earn Hearts</li><li>Swap them for rewards</li><li>Find events near you</li></ul><hr><div class="au-total"><span>Total</span><span>Free</span></div>' +
+      '<div class="au-qr">' + qrSvg('https://barchata.com/get') + '<span>Scan with your phone to get the app</span></div></div></div></div>' +
+      '<div><p class="au-line">Going out pays you back.</p><p class="au-s">Collect Hearts at the places you already love.</p></div></aside></div>', true);
+    paintMode();
+    document.getElementById('auMode').onclick = flipLook;
+    document.querySelectorAll('[data-eye]').forEach((b) => (b.onclick = () => {
+      const i = document.getElementById(b.dataset.eye), show = i.type === 'password';
+      i.type = show ? 'text' : 'password'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); b.setAttribute('aria-pressed', String(show));
+    }));
+    document.querySelectorAll('[data-oauth]').forEach((b) => (b.onclick = () => startOAuth(b)));
+  }
+  const oauthRow = () => (SOCIAL_SIGNIN ? '<div class="au-or"><span>Or continue with</span><div><button type="button" class="btn secondary" data-oauth="google" aria-label="Continue with Google">' + G_ICON + 'Google</button><button type="button" class="btn secondary" data-oauth="apple" aria-label="Continue with Apple">' + STORE_A + 'Apple</button></div></div>' : '');
+  async function startOAuth(b) {
+    b.disabled = true;
+    const ref = document.getElementById('ref');
+    if (ref && ref.value.trim()) { try { localStorage.setItem('pending_referral_code', ref.value.trim().replace(/^@/, '').toLowerCase()); } catch (e) {} }
+    const provider = b.dataset.oauth;
+    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: AUTH_HOME + '/app/oauth', queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
+    if (error) { b.disabled = false; document.getElementById('authErr').textContent = "That didn't open. Please try again, or use your email and password."; }
+  }
+  /** Signed in: back to where they came from (a game, a scan), otherwise home. */
+  function afterAuth() {
+    const back = takeReturn();
+    if (back) { location.href = back; return; }
+    const pending = takeScan();
+    go(pending ? '/scan/' + encodeURIComponent(pending) : '/app');
+  }
+  /** Came in with Google or Apple and has no BarCode yet: a new member. The birthday is checked before anything else. */
+  async function needsFinish(session) {
+    const u = session.user, p = (u.app_metadata && u.app_metadata.provider) || 'email';
+    if (p === 'email') return false;
+    const k = 'bc_member_ok:' + u.id;
+    try { if (localStorage.getItem(k)) return false; } catch (e) {}
+    const { data, error } = await sb.from('profiles').select('username').eq('id', u.id).maybeSingle();
+    if (error || (data && data.username)) { if (!error) { try { localStorage.setItem(k, '1'); } catch (e) {} } return false; }
+    return true;
+  }
+  function viewFinish(session) {
+    const m = session.user.user_metadata || {};
+    let ref = ''; try { ref = localStorage.getItem('pending_referral_code') || ''; } catch (e) {}
+    authPage('<div><h1>Almost there</h1><p class="sub">Pick your BarCode and tell us your birthday.</p></div>' +
+      '<form id="ff" class="stack" novalidate>' + handleField(cleanHandle(m.full_name || m.name || (session.user.email || '').split('@')[0]).slice(0, 20)) + dobField() + refField(ref) + tipsField() +
+      '<p class="err" id="authErr" role="alert"></p><button class="btn" id="authBtn">Create account</button></form>' +
+      '<p class="legal"><button type="button" class="au-link" id="notMe">Use a different account</button></p>' + legal());
+    const h = document.getElementById('handle'), dob = document.getElementById('dob'), errEl = document.getElementById('authErr');
+    h.oninput = () => { h.value = cleanHandle(h.value); };
+    dob.oninput = () => { dob.value = formatDob(dob.value); };
+    document.getElementById('notMe').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); go('/app'); };
+    document.getElementById('ff').onsubmit = async (e) => {
+      e.preventDefault(); errEl.textContent = '';
+      const btn = document.getElementById('authBtn'); btn.disabled = true;
+      const bad = checkDob(dob.value) || (await checkHandle(cleanHandle(h.value)));
+      if (bad) { errEl.textContent = bad; btn.disabled = false; return; }
+      const { error } = await finishMember(session.user.id, cleanHandle(h.value), dob.value, String(m.full_name || m.name || '').trim().slice(0, 80));
+      if (error) { errEl.textContent = error.message; btn.disabled = false; return; }
+      afterAuth();
+    };
+  }
+  /** Birthday first, then the BarCode: the BarCode is what marks a member as finished. */
+  async function finishMember(uid, handle, dob, name) {
+    const tips = !!(document.getElementById('tips') || {}).checked;
+    const { error: bErr } = await sb.from('profile_private').upsert({ profile_id: uid, date_of_birth: dob, email_tips_opt_in: tips, email_tips_opt_in_at: tips ? new Date().toISOString() : null }, { onConflict: 'profile_id' });
+    if (bErr) return { error: bErr };
+    const r = await saveHandle(uid, handle, name);
+    if (r.error) return r;
+    try { localStorage.setItem('bc_member_ok:' + uid, '1'); } catch (x) {}
+    const code = (document.getElementById('ref').value || '').trim().replace(/^@/, '').toLowerCase();
+    try { if (code) localStorage.setItem('pending_referral_code', code); else localStorage.removeItem('pending_referral_code'); } catch (x) {}
+    toast((await claimPendingReferral()) || 'Welcome to BarChata!');
+    return {};
+  }
+  const handleField = (v) => '<div class="field"><label for="handle">Choose your BarCode</label><div class="prefix"><span>@</span><input id="handle" autocapitalize="off" autocomplete="username" placeholder="yourname" value="' + esc(v || '') + '"></div></div>';
+  const dobField = () => '<div class="field"><label for="dob">Date of birth</label><input id="dob" inputmode="numeric" placeholder="YYYY-MM-DD" autocomplete="bday"></div>';
+  const refField = (v) => '<div class="field"><label for="ref">Referral code (optional)</label><div class="prefix"><span>@</span><input id="ref" value="' + esc(String(v || '').replace(/^@/, '')) + '" autocapitalize="off"></div></div>';
+  const tipsField = () => '<label class="check"><input type="checkbox" id="tips"><span>Send me BarChata tips and offers by email. You can unsubscribe any time.</span></label>';
+
+  function viewAuth(mode, message) {
     const ref = new URLSearchParams(location.search).get('ref') || '';
     const isUp = mode === 'signup';
-    render(header() +
-      '<h1>' + (isUp ? 'Join BarChata' : 'Welcome back') + '</h1>' +
-      '<p class="sub">' + (isUp ? 'Check in at venues, earn Hearts and get rewarded. Free.' : 'Sign in with the same account you use in the BarChata app.') + '</p>' +
-      '<div class="gap"></div><div class="tabs"><button data-mode="signup" class="' + (isUp ? 'on' : '') + '">Join</button><button data-mode="signin" class="' + (isUp ? '' : 'on') + '">Sign in</button></div>' +
+    authPage('<div><h1>' + (isUp ? 'Join BarChata' : 'Welcome back') + '</h1>' +
+      '<p class="sub">' + (isUp ? 'Check in at places, earn Hearts and get rewarded. Free.' : 'Sign in with the same account you use in the BarChata app.') + '</p></div>' +
+      '<div class="tabs"><button data-mode="signup" class="' + (isUp ? 'on' : '') + '" aria-pressed="' + isUp + '">Join</button><button data-mode="signin" class="' + (isUp ? '' : 'on') + '" aria-pressed="' + !isUp + '">Sign in</button></div>' +
       '<form id="authForm" class="stack" novalidate>' +
-      '<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" inputmode="email" required></div>' +
-      '<div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="' + (isUp ? 'new-password' : 'current-password') + '" minlength="6" required></div>' +
-      (isUp ? '<div class="field"><label for="handle">Choose your BarCode</label><div class="prefix"><span>@</span><input id="handle" autocapitalize="off" autocomplete="username" placeholder="yourname"></div></div>' +
-        '<div class="field"><label for="dob">Date of birth</label><input id="dob" inputmode="numeric" placeholder="YYYY-MM-DD" autocomplete="bday"></div>' +
-        '<div class="field"><label for="ref">Referral code (optional)</label><div class="prefix"><span>@</span><input id="ref" value="' + esc(ref.replace(/^@/, '')) + '" autocapitalize="off"></div></div>' +
-        '<label class="check"><input type="checkbox" id="tips"><span>Send me BarChata tips and offers by email. You can unsubscribe any time.</span></label>' : '') +
-      '<p class="err" id="authErr"></p>' +
+      '<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></div>' +
+      pwField('pw', 'Password', isUp ? 'new-password' : 'current-password', isUp ? '' : '<button type="button" id="forgot">Forgot password?</button>') +
+      (isUp ? handleField('') + dobField() + refField(ref) + tipsField() : '') +
+      '<p class="err" id="authErr" role="alert">' + esc(message || '') + '</p>' +
       '<button class="btn" type="submit" id="authBtn">' + (isUp ? 'Create account' : 'Sign in') + '</button>' +
-      (isUp ? '' : '<button class="btn ghost" type="button" id="forgot">Forgot password?</button>') +
-      '</form>' + legal());
+      '</form>' + oauthRow() + legal());
     document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => viewAuth(b.dataset.mode)));
     const dob = document.getElementById('dob');
     const handleEl = document.getElementById('handle');
@@ -1139,7 +1244,7 @@
     if (forgot) forgot.onclick = async () => {
       const email = document.getElementById('email').value.trim().toLowerCase();
       if (!email) { document.getElementById('authErr').textContent = 'Type your email first.'; return; }
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/app?reset=1' });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: AUTH_HOME + '/app/reset' });
       toast(error ? error.message : 'Check your email for a reset link.');
     };
     document.getElementById('authForm').onsubmit = async (e) => {
@@ -1159,25 +1264,16 @@
           if (dobErr) { errEl.textContent = dobErr; btn.disabled = false; return; }
           const { data, error } = await sb.auth.signUp({ email, password: pw });
           if (error) throw error;
-          if (!data.session) { render(header() + '<div class="center"><h1>Check your email</h1><p class="sub">Tap the link we sent to ' + esc(email) + ' to finish joining.</p></div>'); return; }
+          if (!data.session) { authPage('<div><h1>Check your email</h1><p class="sub">Tap the link we sent to ' + esc(email) + ' to finish joining.</p></div>'); return; }
           const uid = data.user.id;
           // The profile row is created by the database when the account is made; set the handle on it.
-          const { error: pErr } = await saveHandle(uid, handle);
+          const { error: pErr } = await finishMember(uid, handle, dob.value);
           if (pErr) toast('Account created. Set your BarCode on the next screen.');
-          const tips = !!(document.getElementById('tips') || {}).checked;
-          await sb.from('profile_private').upsert({ profile_id: uid, date_of_birth: dob.value, email_tips_opt_in: tips, email_tips_opt_in_at: tips ? new Date().toISOString() : null }, { onConflict: 'profile_id' });
-          const refCode = (document.getElementById('ref').value || '').trim().replace(/^@/, '').toLowerCase();
-          if (refCode) { try { localStorage.setItem('pending_referral_code', refCode); } catch (x) {} }
-          const refMsg = await claimPendingReferral();
-          toast(refMsg || 'Welcome to BarChata!');
         } else {
           const { error } = await sb.auth.signInWithPassword({ email, password: pw });
           if (error) throw error;
         }
-        const back = takeReturn();
-        if (back) { location.href = back; return; }
-        const pending = takeScan();
-        go(pending ? '/scan/' + encodeURIComponent(pending) : '/app');
+        afterAuth();
       } catch (err) {
         errEl.textContent = (err && err.message) || 'Something went wrong.';
         btn.disabled = false;
@@ -1186,7 +1282,7 @@
   }
 
   function viewReset() {
-    render(header() + '<h1>Set a new password</h1><div class="gap"></div><form id="rf" class="stack"><div class="field"><label for="np">New password</label><input id="np" type="password" autocomplete="new-password" minlength="6"></div><p class="err" id="re"></p><button class="btn">Save password</button></form>');
+    authPage('<div><h1>Set a new password</h1><p class="sub">You will use it in the BarChata app too.</p></div><form id="rf" class="stack" novalidate>' + pwField('np', 'New password', 'new-password') + '<p class="err" id="re" role="alert"></p><button class="btn">Save password</button></form>');
     document.getElementById('rf').onsubmit = async (e) => {
       e.preventDefault();
       const pw = document.getElementById('np').value;
@@ -1195,6 +1291,18 @@
       if (error) { document.getElementById('re').textContent = error.message; return; }
       toast('Password updated.'); go('/app');
     };
+  }
+  /** The link in the reset email: ?token_hash=...&type=recovery, or already signed in by it. */
+  async function resetFromLink(params) {
+    const token = params.get('token_hash');
+    if (token) {
+      loading();
+      const { error } = await sb.auth.verifyOtp({ token_hash: token, type: params.get('type') || 'recovery' });
+      history.replaceState({}, '', '/app/reset');
+      if (!error) return viewReset();
+    } else if ((await sb.auth.getSession()).data.session) return viewReset();
+    history.replaceState({}, '', '/app');
+    return viewAuth('signin', 'That reset link has expired. Tap Forgot password to get a new one.');
   }
 
   function qrSvg(text) {
@@ -1354,8 +1462,8 @@
         '<p class="sub">This is a BarChata staff code. Open it in the BarChata app to say who looked after you, save them to My people and find them next time.</p>' +
         '<div class="stack" style="width:100%">' +
           '<a class="btn" href="barchata://scan/' + esc(encodeURIComponent(c)) + '">Open in the BarChata app</a>' +
-          (APP_STORE_LIVE ? '<a class="btn secondary" href="https://apps.apple.com/app/id6769344926">Get it on the App Store</a>' : '') +
-          (PLAY_STORE_LIVE ? '<a class="btn secondary" href="https://play.google.com/store/apps/details?id=com.barchata.social">Get it on Google Play</a>' : '') +
+          (APP_STORE_LIVE ? '<a class="btn secondary" href="https://apps.apple.com/app/id6769344926" style="display:flex;align-items:center;justify-content:center;gap:12px">' + STORE_A + 'Get it on the App Store</a>' : '') +
+          (PLAY_STORE_LIVE ? '<a class="btn secondary" href="https://play.google.com/store/apps/details?id=com.barchata.social" style="display:flex;align-items:center;justify-content:center;gap:12px">' + STORE_G + 'Get it on Google Play</a>' : '') +
         '</div>' +
         '<p class="legal">Code ' + esc(c) + '. Once you have the app, scan it again with your camera.</p>' +
       '</div>');
@@ -2075,11 +2183,19 @@
     if (gift) return viewGift(gift); // a friend's gift: no account needed
     const bill = billCodeFromPath();
     if (bill) return viewBill(bill); // a shared bill: friends at the table rate and earn their share
+    if (/^\/app\/reset\/?$/i.test(location.pathname) || params.get('token_hash') || params.get('reset')) return resetFromLink(params);
+    if (/^\/app\/oauth\/?$/i.test(location.pathname)) {
+      const { data: { session: s0 } } = await sb.auth.getSession();
+      history.replaceState({}, '', '/app');
+      if (!s0) return viewAuth('signin', "That sign-in didn't finish. Please try again, or use your email and password.");
+      if (await needsFinish(s0)) return viewFinish(s0);
+      return afterAuth();
+    }
     const code = scanCodeFromPath();
     if (code && STAFF_CODE.test(code)) return viewStaffCode(code);
-    if (code) return viewScan(code);
     const { data: { session } } = await sb.auth.getSession();
-    if (params.get('reset') && session) return viewReset();
+    if (session && (await needsFinish(session))) { if (code) rememberScan(code); return viewFinish(session); }
+    if (code) return viewScan(code);
     if (session) { const back = takeReturn(); if (back) { location.href = back; return; } }
     if (/^\/gift(\/ask)?\/?$/i.test(location.pathname) && !(await giftsOn())) return viewGiftsPaused();
     if (/^\/gift\/?$/i.test(location.pathname)) {
