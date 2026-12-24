@@ -168,7 +168,7 @@ footer a{text-decoration:none}
 
 <script>
 var SUPABASE_URL='https://gsnxtstesvysesgbxnwr.supabase.co';
-var SUPABASE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdzbnh0c3Rlc3Z5c2VzZ2J4bndyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5NTMyMzEsImV4cCI6MjA5MjUyOTIzMX0.7Ub-Dni3w2TYzuwmUnRfm31CgCpZxXnF69VzBHRX29Q';
+var SUPABASE_ANON='sb_publishable_fnzo-6xPsLKxlJfE_iHWFw_i8B5D728';
 function rpc(name, body){
   return fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON},body:JSON.stringify(body||{})})
     .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw j; return j; }); });
