@@ -1281,28 +1281,43 @@
     };
   }
 
-  function viewReset() {
-    authPage('<div><h1>Set a new password</h1><p class="sub">You will use it in the BarChata app too.</p></div><form id="rf" class="stack" novalidate>' + pwField('np', 'New password', 'new-password') + '<p class="err" id="re" role="alert"></p><button class="btn">Save password</button></form>');
+  /** link = the token from the email. It is used when the password is saved, not when the page opens: phones and email
+   *  scanners can open a link more than once, and the first open would use it up. */
+  function viewReset(link) {
+    authPage('<div><h1>Set a new password</h1><p class="sub">You will use it in the BarChata app too.</p></div><form id="rf" class="stack" novalidate>' + pwField('np', 'New password', 'new-password') + '<p class="err" id="re" role="alert"></p><button class="btn" id="rb">Save password</button></form>');
     document.getElementById('rf').onsubmit = async (e) => {
       e.preventDefault();
-      const pw = document.getElementById('np').value;
-      if (pw.length < 6) { document.getElementById('re').textContent = 'At least 6 characters.'; return; }
+      const pw = document.getElementById('np').value, errEl = document.getElementById('re'), btn = document.getElementById('rb');
+      errEl.textContent = '';
+      if (pw.length < 6) { errEl.textContent = 'At least 6 characters.'; return; }
+      btn.disabled = true;
+      if (link) {
+        const { error: le } = await sb.auth.verifyOtp(link);
+        if (le) {
+          if (le.status >= 400 && le.status < 500 && le.status !== 429) return resetExpired();
+          errEl.textContent = 'That did not go through. Check your connection and try again.'; btn.disabled = false; return;
+        }
+        link = null;
+      }
       const { error } = await sb.auth.updateUser({ password: pw });
-      if (error) { document.getElementById('re').textContent = error.message; return; }
+      if (error) { errEl.textContent = error.message; btn.disabled = false; return; }
       toast('Password updated.'); go('/app');
     };
+  }
+  function resetExpired() {
+    history.replaceState({}, '', '/app');
+    return viewAuth('signin', 'That reset link has expired. Tap Forgot password to get a new one.');
   }
   /** The link in the reset email: ?token_hash=...&type=recovery, or already signed in by it. */
   async function resetFromLink(params) {
     const token = params.get('token_hash');
     if (token) {
-      loading();
-      const { error } = await sb.auth.verifyOtp({ token_hash: token, type: params.get('type') || 'recovery' });
       history.replaceState({}, '', '/app/reset');
-      if (!error) return viewReset();
-    } else if ((await sb.auth.getSession()).data.session) return viewReset();
-    history.replaceState({}, '', '/app');
-    return viewAuth('signin', 'That reset link has expired. Tap Forgot password to get a new one.');
+      return viewReset({ token_hash: token, type: params.get('type') || 'recovery' });
+    }
+    if (/[#&]error(_code)?=/.test(location.hash)) return resetExpired();
+    if ((await sb.auth.getSession()).data.session) return viewReset();
+    return resetExpired();
   }
 
   function qrSvg(text) {

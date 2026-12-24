@@ -41,13 +41,18 @@
     }
   } catch (e) {}
 
+  // Sign-in and password-reset links carry a one-time code in the address. It never goes into the visitor stats.
+  function safeSearch() {
+    return location.search.replace(/([?&](?:token_hash|token|code|access_token|refresh_token)=)[^&#]*/gi, '$1hidden');
+  }
+
   var queue = [], timer = null, sentFirst = false;
   function base() {
     return {
       site: SITE, vid: vid, sid: sid, dnt: dnt, consent: consent, internal: internal,
       webdriver: !!nav.webdriver,
       referrer: sentFirst ? null : (d.referrer || null),
-      landing: sentFirst ? null : location.pathname + location.search,
+      landing: sentFirst ? null : location.pathname + safeSearch(),
       utm: sentFirst ? null : utm,
       screen: (w.screen && screen.width + 'x' + screen.height) || null,
       lang: nav.language || null,
