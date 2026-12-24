@@ -381,7 +381,7 @@
     var sw = document.getElementById('switch');
     if (sw) sw.onclick = async function (e) {
       e.preventDefault();
-      if (player && player.kind === 'member') { await sb.auth.signOut(); player = null; viewWho(); return; }
+      if (player && player.kind === 'member') { await sb.auth.signOut({ scope: 'local' }); player = null; viewWho(); return; }
       viewGuest();
     };
     var tbl = document.getElementById('tbl');
