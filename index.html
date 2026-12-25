@@ -1190,7 +1190,7 @@ function toggleTheme(){
 var h=document.documentElement,n=h.getAttribute('data-theme')==='light'?'dark':'light';
 h.setAttribute('data-theme',n);saveMode(n);updI(n)}
 function updI(t){var i=document.getElementById('t-icon');if(!i)return;
-i.innerHTML=t==='dark'?'<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'}
+i.innerHTML=t==='dark'?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>':'<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'}
 function curMode(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'}
 // Any link to Biz carries the mode the visitor is using right now.
 function withMode(u){try{var x=new URL(u,location.href);if(/(^|\.)biz\.barchata\.com$/.test(x.hostname)){x.searchParams.set('mode',curMode());return x.toString()}}catch(e){}return u}

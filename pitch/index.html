@@ -647,7 +647,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
  // theme: ?theme=light|dark, then saved choice, then light
  var TH=document.documentElement,thI=document.getElementById('th-i');
  var SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',MOON='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
- function setTheme(t,save){TH.setAttribute('data-theme',t);thI.innerHTML=t==='dark'?MOON:SUN;if(save){try{localStorage.setItem('bc-pitch-look',t)}catch(e){}}}
+ function setTheme(t,save){TH.setAttribute('data-theme',t);thI.innerHTML=t==='dark'?SUN:MOON;if(save){try{localStorage.setItem('bc-pitch-look',t)}catch(e){}}}
  var qt=new URLSearchParams(location.search).get('theme'),st=null;try{st=localStorage.getItem('bc-pitch-look')}catch(e){}
  setTheme(qt==='light'||qt==='dark'?qt:(st||'light'),false);
  document.getElementById('th').onclick=function(){setTheme(TH.getAttribute('data-theme')==='dark'?'light':'dark',true)};
