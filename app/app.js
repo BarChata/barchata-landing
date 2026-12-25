@@ -494,7 +494,7 @@
       : '<button type="button" class="vz-wallet" data-wallet="google"' + (ext.walletBusy ? ' disabled' : '') + '>Add to Google Wallet</button>';
     return '<div class="vz-row"><span class="vz-main"><span class="vz-t">Your card in Wallet</span><span class="vz-s">Hearts and rewards on your phone, and a reminder when you’re here.</span></span>' + btn + '</div>';
   }
-  const phoneLook = () => { try { return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; } };
+  const phoneLook = () => 'light'; // every BarChata site starts light (Dec 24, 2026)
   async function addToWallet(kind) {
     if (ext.walletBusy || !ext.v) return;
     ext.walletBusy = true; paintExtras();
@@ -1127,9 +1127,10 @@
   function flipLook() {
     const next = lookNow() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = next === 'dark' ? '#0A0A0E' : '#F2F2F7'; });
     try {
       const shared = /(^|\.)barchata\.com$/.test(location.hostname) ? '; domain=.barchata.com' : '';
-      document.cookie = 'bc_theme=' + next + '; path=/; max-age=31536000; samesite=lax' + shared + (location.protocol === 'https:' ? '; secure' : '');
+      document.cookie = 'bc_look=' + next + '; path=/; max-age=31536000; samesite=lax' + shared + (location.protocol === 'https:' ? '; secure' : '');
     } catch (e) { /* cookies blocked: it holds until the page closes */ }
     paintMode();
   }

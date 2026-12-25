@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>try{var t=document.cookie.match(/(?:^|; )bc_theme=(dark|light)/);if(t)document.documentElement.dataset.theme=t[1]}catch(e){}try{if((document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"))==="light")document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="default"}catch(e){}</script>
+<script>try{var t=document.cookie.match(/(?:^|; )bc_look=(dark|light)/);document.documentElement.dataset.theme=t?t[1]:'light';document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t&&t[1]==='dark'?'#0A0A0E':'#F2F2F7'})}catch(e){}try{if((document.documentElement.dataset.theme||"light")==="light")document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="default"}catch(e){}</script>
 <meta name="apple-mobile-web-app-title" content="BarChata">
 <link rel="manifest" href="/app/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">

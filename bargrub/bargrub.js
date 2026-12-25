@@ -39,11 +39,11 @@
   function said(t) { var e = document.getElementById('toast'); if (!e.classList.contains('on')) e.textContent = t; } // screen readers hear it; everyone else sees the count
   var svg = function (p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
   var I = { back: svg('<path d="m15 18-6-6 6-6"/>'), clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), pin: svg('<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'), check: svg('<path d="M20 6 9 17l-5-5"/>'), x: svg('<path d="M18 6 6 18M6 6l12 12"/>'), bag: svg('<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>'), search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), go: svg('<path d="m9 18 6-6-6-6"/>'), wallet: svg('<path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/>'), bell: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 21a2 2 0 0 0 3.4 0"/>'), fork: svg('<path d="M3 2v7a3 3 0 0 0 6 0V2M6 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7"/>'), pan: svg('<path d="M6 13.9A4 4 0 0 1 7.4 6a5 5 0 0 1 9.2 0A4 4 0 0 1 18 13.9V21H6Z"/><path d="M6 17h12"/>') };
-  // dark / light: follows the phone until the guest picks one (shared with the table page)
+  // dark / light: starts light, dark once the guest picks it (shared with the table page)
   var root = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   var isLight = function () { return root.dataset.look ? root.dataset.look === 'light' : !!(mq && mq.matches); };
   function tint() { document.querySelectorAll('meta[name="theme-color"]').forEach(function (x) { x.content = isLight() ? '#F2F2F7' : '#0A0A0E'; }); }
-  var L0 = read('bc_t_look', null); if (L0 === 'light' || L0 === 'dark') { root.dataset.look = L0; tint(); }
+  var L0 = read('bc_t_look2', null); root.dataset.look = L0 === 'dark' ? 'dark' : 'light'; tint();
   function lookBtn() { return '<button class="look" data-look-btn aria-label="' + (isLight() ? 'Dark screen' : 'Light screen') + '">' + svg(isLight() ? '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>') + '</button>'; }
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { paint(); });
   var POWERED = '<a class="pw" href="https://barchata.com"><img src="/assets/barchata-icon.png" alt="">Part of BarChata</a>';
@@ -260,7 +260,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button,[data-close]'); if (!t) return;
     var d = t.dataset;
-    if (d.lookBtn !== undefined) { root.dataset.look = isLight() ? 'dark' : 'light'; save('bc_t_look', root.dataset.look); tint(); if (app.querySelector('.look')) { if ((view === 'home' && places) || (view === 'venue' && info) || (view === 'order' && orders.length)) paint(); } return; }
+    if (d.lookBtn !== undefined) { root.dataset.look = isLight() ? 'dark' : 'light'; save('bc_t_look2', root.dataset.look); tint(); if (app.querySelector('.look')) { if ((view === 'home' && places) || (view === 'venue' && info) || (view === 'order' && orders.length)) paint(); } return; }
     if (d.close !== undefined) { if (e.target === t && !sending) { keep(); closeSheet(); } return; }
     if (d.x !== undefined) { if (!sending) { keep(); closeSheet(); } return; }
     if (d.signin !== undefined) { keep(); signIn('signin'); return; }

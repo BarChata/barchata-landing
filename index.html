@@ -1176,16 +1176,16 @@ section{padding:4.5rem 0}
 <script src="/app/config.js"></script>
 <script src="/a.js" data-site="www" defer></script>
 <script>
-// Light/dark choice is shared with biz.barchata.com through the bc_theme cookie,
+// Light/dark choice is shared with biz.barchata.com through the bc_look cookie,
 // so sign-up and claim pages open in the same mode the visitor picked here.
 function readMode(){
- try{var c=document.cookie.match(/(?:^|; )bc_theme=(dark|light)/);if(c)return c[1]}catch(e){}
- try{var s=localStorage.getItem('bc-t');if(s==='dark'||s==='light')return s}catch(e){}
+ try{var c=document.cookie.match(/(?:^|; )bc_look=(dark|light)/);if(c)return c[1]}catch(e){}
+ try{var s=localStorage.getItem('bc-look');if(s==='dark'||s==='light')return s}catch(e){}
  return null}
 function saveMode(n){
  try{var h=location.hostname,d=(h==='barchata.com'||/\.barchata\.com$/.test(h))?'; domain=.barchata.com':'';
-  document.cookie='bc_theme='+n+'; path=/; max-age=31536000; samesite=lax'+d+(location.protocol==='https:'?'; secure':'')}catch(e){}
- try{localStorage.setItem('bc-t',n)}catch(e){}}
+  document.cookie='bc_look='+n+'; path=/; max-age=31536000; samesite=lax'+d+(location.protocol==='https:'?'; secure':'')}catch(e){}
+ try{localStorage.setItem('bc-look',n)}catch(e){}}
 function toggleTheme(){
 var h=document.documentElement,n=h.getAttribute('data-theme')==='light'?'dark':'light';
 h.setAttribute('data-theme',n);saveMode(n);updI(n)}
@@ -1195,7 +1195,8 @@ function curMode(){return document.documentElement.getAttribute('data-theme')===
 // Any link to Biz carries the mode the visitor is using right now.
 function withMode(u){try{var x=new URL(u,location.href);if(/(^|\.)biz\.barchata\.com$/.test(x.hostname)){x.searchParams.set('mode',curMode());return x.toString()}}catch(e){}return u}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/biz\.barchata\.com/.test(a.href))a.href=withMode(a.href)},true);
-!function(){var saved=readMode();if(saved)saveMode(saved);var p=saved||(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+!function(){var saved=readMode();if(saved)saveMode(saved);var p=saved||'light'; // every BarChata site starts light until the visitor picks dark (Dec 24, 2026)
+
 document.documentElement.setAttribute('data-theme',p);updI(p)}();
 
 // Hero example: one customer card that changes with the type of business.

@@ -5,7 +5,7 @@
   --text:#fff;--text2:#8B8794;--text3:#6E6A76;--brand:#F27D26;--brand2:#FF9A3D;--ink:#140A02;
   --teal:#2DD4BF;--err:#FF375F;--ok:#34C759;
   --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
-  /* Light/dark (Nov 24, 2026): the guest pages follow the phone's mode */
+  /* Light/dark (Nov 24, 2026): the guest pages start light; dark when picked */
   --on:255,255,255;--bg-rgb:10,10,14;
   --glass:rgba(255,255,255,.08);--glass-on:rgba(255,255,255,.14);--glass-line:rgba(255,255,255,.10);
   --fill:rgba(255,255,255,.12);--fill2:rgba(255,255,255,.10);
@@ -26,7 +26,7 @@
     --glow-filter:blur(42px) saturate(1.3) brightness(1.1);--glow-a:.35;--glow-b:.72;--cancel:none;
   }
 }
-/* Picked with the sun / moon button (saved in the bc_theme cookie shared with every BarChata site). */
+/* Picked with the sun / moon button (saved in the bc_look cookie shared with every BarChata site). */
 :root[data-theme="light"]{
     color-scheme:light;
     --bg:#F2F2F7;--card:#FFFFFF;--card2:rgba(0,0,0,.04);--line:rgba(0,0,0,.08);

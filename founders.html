@@ -17,12 +17,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<script src="/look.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-:root{--orange:#F27D26;--bg:#121016;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--text:#F7F3EE;--muted:#BDB5AC}
+:root{color-scheme:light;--orange:#F27D26;--orange-ink:#B8500A;--bg:#FBFAF7;--card:#FFFFFF;--line:#E3E0D8;--text:#16150F;--muted:#5E5C55;--field:#FFFFFF;--err:#B42318;--glow1:rgba(242,125,38,.16);--glow2:rgba(242,125,38,.12)}
+:root[data-theme="dark"]{color-scheme:dark;--orange-ink:#F27D26;--bg:#121016;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--text:#F7F3EE;--muted:#BDB5AC;--field:#1A171D;--err:#FF8A80;--glow1:rgba(214,112,36,.35);--glow2:rgba(176,86,24,.35)}
+.lookb{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.lookb:hover{color:var(--text)}
+.lookb:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 html{-webkit-text-size-adjust:100%}
 body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh}
-.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(700px 420px at 50% 110%,rgba(214,112,36,.35),transparent 70%),radial-gradient(520px 420px at 100% 0%,rgba(176,86,24,.35),transparent 70%)}
+.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(700px 420px at 50% 110%,var(--glow1),transparent 70%),radial-gradient(520px 420px at 100% 0%,var(--glow2),transparent 70%)}
 a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
@@ -32,7 +37,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0
 .navlink{font-size:15px;color:var(--muted);text-decoration:none}
 .navlink:hover{color:var(--text)}
 .hero{padding:40px 0 28px}
-.eyebrow{font-size:13px;font-weight:700;letter-spacing:.2em;color:var(--orange);text-transform:uppercase}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.2em;color:var(--orange-ink);text-transform:uppercase}
 h1{font-size:clamp(40px,7vw,72px);font-weight:700;letter-spacing:-.025em;line-height:1.05;margin-top:12px}
 h1 span{color:var(--orange)}
 .sub{font-size:clamp(17px,2.2vw,21px);color:var(--muted);margin-top:14px}
@@ -59,14 +64,14 @@ h1 span{color:var(--orange)}
 .form p.lead{color:var(--muted);margin:-6px 0 18px;font-size:16px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px;letter-spacing:.02em}
-input,select{width:100%;background:#1A171D;border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit;font-size:16px;padding:13px 14px;outline:none}
+input,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit;font-size:16px;padding:13px 14px;outline:none}
 input:focus,select:focus{border-color:rgba(242,125,38,.6)}
 .full{grid-column:1/-1}
 .consent{display:flex;gap:12px;align-items:flex-start;margin-top:16px;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
 .consent input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--orange)}
 .btn{margin-top:18px;width:100%;background:var(--orange);color:#fff;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
 .btn:disabled{opacity:.6;cursor:default}
-.err{display:none;margin-top:12px;color:#FF8A80;font-size:15px}
+.err{display:none;margin-top:12px;color:var(--err);font-size:15px}
 .done{display:none;text-align:center;padding:12px 0}
 .done .num{font-size:64px;font-weight:700;color:var(--orange);letter-spacing:-.02em;line-height:1}
 .done h3{font-size:26px;margin-top:10px}
@@ -85,7 +90,7 @@ footer a{text-decoration:none}
 <div class="wrap">
   <nav>
     <a class="brand" href="/"><img src="/assets/founders/mark.png" alt=""><span>Bar<b>Chata</b></span></a>
-    <a class="navlink" href="/">barchata.com</a>
+    <span style="display:flex;align-items:center;gap:16px"><a class="navlink" href="/">barchata.com</a><button type="button" class="lookb" data-look-switch aria-label="Switch to dark mode"></button></span>
   </nav>
 
   <section class="hero">

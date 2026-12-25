@@ -14,22 +14,30 @@
 <meta property="og:description" content="Download BarChata for iPhone or Android.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<script src="/look.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
-body{background:#0A0A0D;color:#fff;font-family:'DM Sans',system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:28px}
+:root{--bg:#FBFAF7;--text:#16150F;--muted:#5E5C55;--card:#FFFFFF;--line:#D8D6CE;--orange:#F27D26}
+:root[data-theme="dark"]{--bg:#0A0A0D;--text:#fff;--muted:#A1A1AA;--card:#18181B;--line:#27272A}
+.lookb{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.lookb:hover{color:var(--text)}
+.lookb:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.lookb{position:fixed;top:18px;right:18px}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:28px}
 .card{width:100%;max-width:380px;text-align:center}
 .logo{width:72px;height:72px;border-radius:18px;display:block;margin:0 auto 18px}
 h1{font-size:26px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
-p{color:#A1A1AA;font-size:15px;line-height:1.5}
+p{color:var(--muted);font-size:15px;line-height:1.5}
 .btns{display:flex;flex-direction:column;gap:12px;margin-top:26px}
 a.btn{display:flex;align-items:center;justify-content:center;gap:12px;padding:15px 18px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none}
 a.primary{background:#F27D26;color:#16150F}
-a.secondary{background:#18181B;color:#fff;border:1px solid #27272A}
-.small{margin-top:20px;font-size:13px;color:#71717A}
+a.secondary{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.small{margin-top:20px;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
+<button type="button" class="lookb" data-look-switch aria-label="Switch to dark mode"></button>
 <div class="card">
   <img class="logo" src="/assets/barchata-icon.png" alt="BarChata">
   <h1 id="title">Get BarChata</h1>

@@ -33,12 +33,12 @@
   function toast(t) { var e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 3000); }
   var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
   var BILL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
-  // dark / light: follows the phone until the guest picks one here
+  // dark / light: starts light, dark once the guest picks it here
   var root = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   var isLight = function () { return root.dataset.look ? root.dataset.look === 'light' : !!(mq && mq.matches); };
-  function setLook(l) { root.dataset.look = l; save('bc_t_look', l); tint(); }
+  function setLook(l) { root.dataset.look = l; save('bc_t_look2', l); tint(); }
   function tint() { document.querySelectorAll('meta[name="theme-color"]').forEach(function (x) { x.content = isLight() ? '#F2F2F7' : '#0A0A0E'; }); }
-  var L0 = read('bc_t_look', null); if (L0 === 'light' || L0 === 'dark') { root.dataset.look = L0; tint(); }
+  var L0 = read('bc_t_look2', null); root.dataset.look = L0 === 'dark' ? 'dark' : 'light'; tint();
   function lookBtn() { return '<button class="look" data-look-btn aria-label="' + (isLight() ? 'Dark screen' : 'Light screen') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (isLight() ? '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>') + '</svg></button>'; }
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (info) paint(); });
   var POWERED = '<a class="pw" href="https://barchata.com"><img src="/assets/barchata-icon.png" alt="">Powered by BarChata</a>';
