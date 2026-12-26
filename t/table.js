@@ -2,7 +2,7 @@
  * The code is on the table's QR card. No app or account. The menu, prices, options and sold-out items come from the
  * business's register (qr_table_info); the server works out every price again when the order is sent (qr_order_place).
  * This phone makes a random key per order: a double tap can't order twice, and only this phone can follow it (qr_status).
- * Staff accept the order on the register. Paying stays with staff. */
+ * Staff accept the order on the register. Paying: with staff, or by phone where "Pay your part" is on (pay.js, Dec 26). */
 (function () {
   var cfg = window.BC_CONFIG || {};
   var app = document.getElementById('app'), sheetEl = document.getElementById('sheet');
@@ -82,6 +82,8 @@
       (o.status === 'declined' ? '<p class="sub">' + esc(o.reason || 'Please talk to your server.') + '</p>' : '') +
       '<p class="sub">' + o.lines.map(function (l) { return l.quantity + '× ' + esc(l.name) + (l.options.length ? ' (' + esc(l.options.join(', ')) + ')' : ''); }).join(' · ') + '</p></div>';
   }
+  var payer = null;
+  function avatar() { var v = info.venue, url = safeUrl(v.avatar_url), c = esc((v.name || '?').charAt(0)); return url ? '<img class="av" src="' + esc(url) + '" alt="" data-i="' + c + '">' : '<div class="av" aria-hidden="true">' + c + '</div>'; }
   function called(kind) { return orders.some(function (o) { return o.kind === kind && o.status === 'waiting'; }); }
   function paint() {
     var v = info.venue, url = safeUrl(v.avatar_url), y = window.scrollY, catsEl = document.querySelector('.cats'), cx = catsEl ? catsEl.scrollLeft : 0;
@@ -94,6 +96,7 @@
     app.innerHTML = '<div class="hd">' + (url ? '<img class="av" src="' + esc(url) + '" alt="" data-i="' + esc((v.name || '?').charAt(0)) + '">' : '<div class="av" aria-hidden="true">' + esc((v.name || '?').charAt(0)) + '</div>') +
       '<div><h1>' + esc(v.name) + '</h1><p class="sub">' + (info.open ? 'Order here, we bring it to you' : 'Menu') + '</p></div>' + lookBtn() + '<div class="tbl">Table<b>' + esc(info.table) + '</b></div></div>' +
       (info.calls ? '<div class="acts">' + [['server', BELL, 'Call server', 'Server is coming'], ['bill', BILL, 'Bill please', 'Bill is coming']].map(function (a) { var on = called(a[0]); return '<button class="act' + (on ? ' on' : '') + '" data-call="' + a[0] + '"' + (on ? ' disabled' : '') + '>' + a[1] + (on ? 'Staff told' : a[2]) + '</button>'; }).join('') + '</div>' : '') +
+      (info.pay && window.BCPay ? '<button class="paybtn" data-paybill>' + BILL + '<span><b>See the bill and pay your part</b><small>Your items, an even split, or everything</small></span></button>' : '') +
       (!info.open ? '<div class="note"><b>Phone ordering is off right now.</b> Have a look at the menu and order with your server.</div>' : '') +
       (info.note ? '<div class="note">' + esc(info.note) + '</div>' : '') +
       (mine.length ? '<div class="mine"><h2>Your orders</h2>' + mine.map(orderHtml).join('') + '</div>' : '') +
@@ -143,7 +146,7 @@
       cart.map(function (l, n) { var i = itemOf(l.id), o = optNames(i, l.opts); if (l.note) o.push('“' + l.note + '”'); return '<div class="li"><div><b>' + esc(i.name) + '</b>' + (o.length ? '<p>' + esc(o.join(', ')) + '</p>' : '') + '<p>' + money(lineCents(l)) + '</p></div><div class="qty s"><button data-lq="' + n + ',-1" aria-label="One less ' + esc(i.name) + '">−</button><b>' + l.q + '</b><button data-lq="' + n + ',1" aria-label="One more ' + esc(i.name) + '">+</button></div></div>'; }).join('') + '</div>' +
       '<div class="f"><label for="cname">Your name <small>(so staff know who it\'s for)</small></label><input id="cname" maxlength="30" autocomplete="given-name" value="' + esc(me.name) + '"></div>' +
       '<div class="f"><label for="call">Any allergies? <small>(the kitchen sees this)</small></label><input id="call" maxlength="120" placeholder="Peanuts, shellfish…" value="' + esc(me.allergy) + '"></div>' +
-      '<div class="tot"><span>Subtotal</span><span>' + money(cartCents()) + '</span></div><p class="sub">Taxes and tip are on your bill. You pay your server. ID may be checked for alcohol.</p>' +
+      '<div class="tot"><span>Subtotal</span><span>' + money(cartCents()) + '</span></div><p class="sub">Taxes and tip are on your bill. ' + (info.pay ? 'Pay on your phone or with your server.' : 'You pay your server.') + ' ID may be checked for alcohol.</p>' +
       '<p class="err" id="cerr" role="alert">' + esc(sheet.err || '') + '</p></div><div class="ft"><button class="cta" data-send' + (sending ? ' disabled' : '') + '>' + (sending ? 'Sending…' : 'Send order') + '</button></div>';
   }
   function keep() { // typed text survives a repaint
@@ -178,6 +181,7 @@
     if (d.lookBtn !== undefined) { setLook(isLight() ? 'dark' : 'light'); paint(); return; }
     if (d.close !== undefined) { if (e.target === t && !sending) { keep(); closeSheet(); } return; }
     if (d.x !== undefined) { if (!sending) { keep(); closeSheet(); } return; }
+    if (d.paybill !== undefined) { payer = payer || window.BCPay({ code: code, rpc: rpc, esc: esc, money: money, uuid: uuid, read: read, save: save, info: function () { return info; }, avatar: avatar, lookBtn: lookBtn, powered: POWERED, name: function () { return me.name.trim(); }, flip: function () { setLook(isLight() ? 'dark' : 'light'); paint(); } }); payer.open(); return; }
     if (d.item) { var i = itemOf(d.item), pre = []; i.groups.forEach(function (g) { g.options.forEach(function (o) { if (o.is_default && o.available) pre.push(o.id); }); }); openSheet({ kind: 'item', id: d.item, q: 1, opts: pre, note: '' }); return; }
     if (d.cat) { cat = d.cat; var s = document.getElementById('c-' + cat); document.querySelectorAll('.cat').forEach(function (c) { c.classList.toggle('on', c.dataset.cat === cat); }); spy.hold = Date.now() + 700; if (s) s.scrollIntoView({ behavior: 'smooth' }); return; }
     if (d.call) { t.disabled = true; call(d.call); return; }
@@ -214,7 +218,7 @@
   }
   // a picture that won't load: the business shows its initial, a menu item shows no picture
   document.addEventListener('error', function (e) {
-    var g = e.target; if (!g || g.tagName !== 'IMG' || !app.contains(g)) return;
+    var g = e.target; if (!g || g.tagName !== 'IMG' || !(app.contains(g) || g.closest('#pay'))) return;
     if (g.dataset.i) { var d = document.createElement('div'); d.className = 'av'; d.textContent = g.dataset.i; g.replaceWith(d); } else if (g.closest('.it')) g.remove();
   }, true);
   window.addEventListener('scroll', spy, { passive: true });
