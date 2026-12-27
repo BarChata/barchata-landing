@@ -463,3 +463,15 @@ a.cz-pill.on{color:#000}
 @media (max-width:959px){.au{display:block}.au-poster{display:none}.au-side{padding:0}
   .au-bar{background:#F27D26;color:#16150F;padding:calc(20px + var(--safe-top)) 20px 20px}.au-logo img{filter:brightness(0)}.au-mode{border-color:rgba(22,21,15,.45)}
   .au-col{margin:0 auto;max-width:440px;padding:28px 20px calc(28px + var(--safe-bot))}.au h1{font-size:36px}}
+
+/* "Let staff greet you by name?" after a check-in (Dec 26, 2026) */
+.vz-greet{margin-top:12px;padding:18px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-line)}
+.vz-greet h2{margin:0;font-size:20px;line-height:1.25}
+.vz-greet p{margin:6px 0 0;font-size:15px;line-height:1.45;color:var(--muted,inherit);opacity:.85}
+.vz-greet-b{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:14px}
+.vz-greet-b .cz-cta,.vz-greet-b .cz-ghost{margin:0;width:100%;height:50px;font-size:16px}
+.vz-switch{width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;display:flex;align-items:center;gap:14px;cursor:pointer}
+.vz-switch i{flex:none;position:relative;width:52px;height:32px;border-radius:16px;background:rgba(var(--on),.32)}
+.vz-switch i::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+.vz-switch[aria-checked="true"] i{background:#15803D}
+.vz-switch[aria-checked="true"] i::after{left:24px}

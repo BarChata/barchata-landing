@@ -108,7 +108,7 @@
     return sb.from('profiles').update({ username: h, full_name: name || h }).eq('id', uid);
   }
 
-  const SCAN_COLS = 'id, name, address, city, cover_image, logo_url, is_active, primary_barcode, owner_id, wifi_ssid, country, lat, lng, timezone';
+  const SCAN_COLS = 'id, name, address, city, cover_image, logo_url, is_active, primary_barcode, owner_id, wifi_ssid, country, lat, lng, timezone, is_demo';
   async function findVenue(code) {
     for (const form of codeForms(code)) {
       const { data, error } = await sb.from('venues').select(SCAN_COLS).eq('primary_barcode', form).limit(1).maybeSingle();
@@ -153,6 +153,34 @@
   function scanPosition() {
     const fix = locate().then((p) => (p && p.lat != null ? { lat: p.lat, lng: p.lng } : null));
     return Promise.race([fix, new Promise((r) => setTimeout(() => r(null), 15000))]);
+  }
+
+  // "Let staff greet you by name?" (Dec 26, 2026): asked once, after a check-in at a business that uses Who's here on its
+  // BarChata Register. Until they say yes, staff only see that someone checked in. It stays here as a switch.
+  async function askGreet(v) {
+    const act = document.getElementById('vzAction');
+    if (!act) return;
+    const call = (set) => sb.rpc('checkin_greet', set == null ? { p_venue: v.id } : { p_venue: v.id, p_set: set });
+    const { data } = await call(null).then((x) => x, () => ({ data: null }));
+    if (!data || !data.on || !act.isConnected) return;
+    const box = document.createElement('div');
+    box.className = 'vz-greet';
+    act.appendChild(box);
+    const save = async (on) => {
+      box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      const r = await call(on).then((x) => x, () => ({ error: true }));
+      if (r.error || !r.data) { toast('That didn\u2019t save. Try again.'); box.querySelectorAll('button').forEach((b) => { b.disabled = false; }); return; }
+      paint(r.data.greet);
+    };
+    const paint = (greet) => {
+      box.innerHTML = greet == null
+        ? '<h2>Let staff greet you by name?</h2><p>Staff here would see your name, visits, Hearts and usual order. If not, they only see that someone checked in.</p>' +
+          '<div class="vz-greet-b"><button class="cz-cta" type="button" data-g="1">Yes, greet me</button><button class="cz-ghost" type="button" data-g="0">Not now</button></div>'
+        : '<button type="button" class="vz-switch" role="switch" aria-checked="' + (greet ? 'true' : 'false') + '" data-g="' + (greet ? '0' : '1') + '"><span class="vz-main"><span class="vz-t">Let staff greet me by name</span><span class="vz-s">' +
+          (greet ? 'Staff see your name, visits, Hearts and usual order.' : 'Staff only see that someone checked in.') + '</span></span><i aria-hidden="true"></i></button>';
+      box.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => save(b.dataset.g === '1'); });
+    };
+    paint(data.greet);
   }
 
   async function checkIn(code) {
@@ -733,7 +761,9 @@
       return;
     }
     const { data: { session } } = await sb.auth.getSession();
-    const closed = v.is_active === false ? '<p class="err">This place is no longer listed on BarChata.</p>' : '';
+    // demo businesses (staff training) are never listed, but their own code works
+    const shut = v.is_active === false && !v.is_demo;
+    const closed = shut ? '<p class="err">This place is no longer listed on BarChata.</p>' : '';
     if (!session) {
       rememberScan(code);
       render('<div class="cz vz">' + placeTop(v, 'Earn rewards here') + notHere() + closed +
@@ -741,15 +771,15 @@
         '<button class="cz-ghost" type="button" data-go="/app?mode=signin">I have an account</button>' +
         '<p class="cz-fine">Check in, collect Hearts, unlock rewards. No app needed.</p></div>' +
         '<div id="joinSlot"></div><div id="extras"></div>' + legal() + '</div>');
-      if (v.is_active !== false) { loadScanJoin(code, false); loadExtras(v, { signedIn: false }); }
+      if (!shut) { loadScanJoin(code, false); loadExtras(v, { signedIn: false }); }
       return;
     }
     render('<div class="cz vz">' + placeTop(v, 'You’re at') + notHere() + closed +
-      '<div class="vz-action" id="vzAction"><button class="cz-cta" type="button" id="doCheckin"' + (v.is_active === false ? ' disabled' : '') + '>Check in</button>' +
+      '<div class="vz-action" id="vzAction"><button class="cz-cta" type="button" id="doCheckin"' + (shut ? ' disabled' : '') + '>Check in</button>' +
       '<p class="cz-fine">One tap. Hearts go straight to your account.</p></div>' +
       '<div id="joinSlot"></div><div id="extras"></div>' + legal() + '</div>');
     const uid = session.user && session.user.id;
-    if (v.is_active !== false) { loadScanJoin(code, true); loadExtras(v, { signedIn: true, uid }); }
+    if (!shut) { loadScanJoin(code, true); loadExtras(v, { signedIn: true, uid }); }
     document.getElementById('doCheckin').onclick = async (e) => {
       const btn = e.currentTarget;
       if (btn.disabled) return;
@@ -778,6 +808,7 @@
               '<div class="vz-main"><p class="vz-t">' + (held ? 'Check-in saved' : again ? 'Already checked in today' : 'You’re checked in') + '</p><p class="vz-s">' + line + '</p></div>' +
               '<a class="cz-pill" href="/app" data-link>My Hearts</a></div>';
           }
+          if (!held) askGreet(v);
           fillScanJoin();
           loadExtras(v, { signedIn: true, uid, checkedIn: true }); // after a check-in the Wi-Fi password and Play now can unlock
         } else {
