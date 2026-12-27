@@ -18,6 +18,9 @@
   var cart = saved && Date.now() - saved.at < 3 * 3600e3 ? saved.lines : [];
   var keys = read(K_KEYS, []).filter(function (k) { return Date.now() - k.at < 12 * 3600e3; });
   var me = { name: read('bc_t_name', ''), allergy: '' };
+  // this phone's own bill at this table: a random secret, so nobody else can add to it
+  var K_OWN = 'bc_t_own_' + code, own = read(K_OWN, null);
+  if (!own || Date.now() - own.at > 12 * 3600e3) own = { id: uuid(), on: false, at: Date.now() };
   var pendingKey = null; // kept until the server answers, so "Try again" after a dropped connection is the same order
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -146,6 +149,9 @@
       cart.map(function (l, n) { var i = itemOf(l.id), o = optNames(i, l.opts); if (l.note) o.push('“' + l.note + '”'); return '<div class="li"><div><b>' + esc(i.name) + '</b>' + (o.length ? '<p>' + esc(o.join(', ')) + '</p>' : '') + '<p>' + money(lineCents(l)) + '</p></div><div class="qty s"><button data-lq="' + n + ',-1" aria-label="One less ' + esc(i.name) + '">−</button><b>' + l.q + '</b><button data-lq="' + n + ',1" aria-label="One more ' + esc(i.name) + '">+</button></div></div>'; }).join('') + '</div>' +
       '<div class="f"><label for="cname">Your name <small>(so staff know who it\'s for)</small></label><input id="cname" maxlength="30" autocomplete="given-name" value="' + esc(me.name) + '"></div>' +
       '<div class="f"><label for="call">Any allergies? <small>(the kitchen sees this)</small></label><input id="call" maxlength="120" placeholder="Peanuts, shellfish…" value="' + esc(me.allergy) + '"></div>' +
+      '<div class="own" role="radiogroup" aria-label="Which bill?"><h3>Which bill?</h3><div>' + [['0', 'The table’s bill', 'Everyone together'], ['1', 'My own bill', 'Only what you order']].map(function (o) {
+        var on = own.on === (o[0] === '1'); return '<button role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-own="' + o[0] + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>';
+      }).join('') + '</div></div>' +
       '<div class="tot"><span>Subtotal</span><span>' + money(cartCents()) + '</span></div><p class="sub">Taxes and tip are on your bill. ' + (info.pay ? 'Pay on your phone or with your server.' : 'You pay your server.') + ' ID may be checked for alcohol.</p>' +
       '<p class="err" id="cerr" role="alert">' + esc(sheet.err || '') + '</p></div><div class="ft"><button class="cta" data-send' + (sending ? ' disabled' : '') + '>' + (sending ? 'Sending…' : 'Send order') + '</button></div>';
   }
@@ -162,7 +168,7 @@
     var key = pendingKey;
     // remembered before sending: if the answer is lost, the order can still be followed
     if (!keys.some(function (k) { return k.key === key; })) { keys.push({ key: key, at: Date.now() }); save(K_KEYS, keys.slice(-30)); }
-    rpc('qr_order_place', { p_code: code, p_key: key, p_name: me.name.trim() || null, p_allergy: me.allergy.trim() || null,
+    rpc('qr_order_place', { p_code: code, p_key: key, p_name: me.name.trim() || null, p_allergy: me.allergy.trim() || null, p_own: own.on ? own.id : null,
       p_lines: cart.map(function (l) { return { item_id: l.id, quantity: l.q, options: sendOpts(itemOf(l.id), l.opts), note: l.note || null }; }) })
       .then(function () { sending = false; pendingKey = null; cart = []; setCart(); save('bc_t_name', me.name.trim()); closeSheet(); window.scrollTo(0, 0); toast('Order sent'); return loadStatus(); })
       .catch(function (e) { sending = false; if (!e.net) pendingKey = null; if (sheet) { sheet.err = e.message; paintSheet(); } if (!e.net) loadInfo(); });
@@ -181,13 +187,14 @@
     if (d.lookBtn !== undefined) { setLook(isLight() ? 'dark' : 'light'); paint(); return; }
     if (d.close !== undefined) { if (e.target === t && !sending) { keep(); closeSheet(); } return; }
     if (d.x !== undefined) { if (!sending) { keep(); closeSheet(); } return; }
-    if (d.paybill !== undefined) { payer = payer || window.BCPay({ code: code, rpc: rpc, esc: esc, money: money, uuid: uuid, read: read, save: save, info: function () { return info; }, avatar: avatar, lookBtn: lookBtn, powered: POWERED, name: function () { return me.name.trim(); }, flip: function () { setLook(isLight() ? 'dark' : 'light'); paint(); } }); payer.open(); return; }
+    if (d.paybill !== undefined) { payer = payer || window.BCPay({ code: code, rpc: rpc, esc: esc, money: money, uuid: uuid, read: read, save: save, info: function () { return info; }, avatar: avatar, lookBtn: lookBtn, powered: POWERED, name: function () { return me.name.trim(); }, ordered: function () { return orders.some(function (o) { return o.kind === 'order' && o.status !== 'waiting' && o.status !== 'declined'; }); }, flip: function () { setLook(isLight() ? 'dark' : 'light'); paint(); } }); payer.open(); return; }
     if (d.item) { var i = itemOf(d.item), pre = []; i.groups.forEach(function (g) { g.options.forEach(function (o) { if (o.is_default && o.available) pre.push(o.id); }); }); openSheet({ kind: 'item', id: d.item, q: 1, opts: pre, note: '' }); return; }
     if (d.cat) { cat = d.cat; var s = document.getElementById('c-' + cat); document.querySelectorAll('.cat').forEach(function (c) { c.classList.toggle('on', c.dataset.cat === cat); }); spy.hold = Date.now() + 700; if (s) s.scrollIntoView({ behavior: 'smooth' }); return; }
     if (d.call) { t.disabled = true; call(d.call); return; }
     if (d.cart !== undefined) { openSheet({ kind: 'cart' }); return; }
     if (!sheet) return;
     keep();
+    if (d.own) { if (!sending) { own.on = d.own === '1'; own.at = Date.now(); save(K_OWN, own); pendingKey = null; paintSheet(); } return; }
     if (d.opt) {
       var g = itemOf(sheet.id).groups.filter(function (x) { return x.id === d.g; })[0], has = sheet.opts.indexOf(d.opt) >= 0, ids = g.options.map(function (o) { return o.id; });
       if (g.max === 1) { if (has && g.min > 0) return; sheet.opts = sheet.opts.filter(function (o) { return ids.indexOf(o) < 0; }); if (!has) sheet.opts.push(d.opt); }

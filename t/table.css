@@ -71,3 +71,6 @@ main.pay{min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding-b
 .psum{margin-top:auto;border-radius:18px;padding:17px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:9px;font-size:16.5px}.psum>div{display:flex;justify-content:space-between}.psum .tot{font-size:21px}.psum+.err+.pft,.psum+.pft{margin-top:0}
 .pok{flex:1;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}.pok svg{width:82px;height:82px;color:var(--ok)}.pok h1{font-size:31px}.pok .sub{font-size:16px;max-width:300px;text-wrap:balance}
 .psv{border-radius:20px;padding:17px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:13px}.pht{display:flex;align-items:center;gap:11px}.pht svg{width:33px;height:33px;flex:none}.psv .cta{background:var(--ink);color:var(--bg)}
+
+.own{margin-top:16px}.own h3{font-size:15px;font-weight:800;margin-bottom:8px}.own>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.own button{min-height:64px;padding:11px 13px;text-align:left;border-radius:14px;border:2px solid var(--line);background:none}.own button b{display:block;font-size:15px}.own button small{display:block;margin-top:2px;font-size:13px;color:var(--ink2)}.own button.on{border-color:var(--brand)}
