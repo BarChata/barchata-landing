@@ -155,12 +155,14 @@ function cssFor(t) {
 body{font-family:${F.body};background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}img{display:block;max-width:100%}
 .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+h1,h2,h3{overflow-wrap:break-word}
 h1,h2,h3,.lp h1{font-family:${F.head};font-weight:${F.hw};letter-spacing:${F.ls || "-.02em"};line-height:1.08${F.upper ? ";text-transform:uppercase" : ""}}
 .ann{background:var(--accent);color:var(--onaccent);text-align:center;font-weight:700;font-size:14px;padding:9px 16px}
 .nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;font-family:${F.head}${F.upper ? ";text-transform:uppercase;letter-spacing:.02em" : ""}}.brand img{width:34px;height:34px;border-radius:var(--rs);object-fit:cover}
-.links{display:flex;gap:20px;font-size:14.5px;color:var(--muted)}.links a:hover{color:var(--text)}
+.brand{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand img{flex:none}.nav .right{flex:none}
+.links{display:flex;gap:20px;font-size:14.5px;color:var(--muted);white-space:nowrap}.links a:hover{color:var(--text)}
 .nav .right{display:flex;align-items:center;gap:10px}.nav .btn{padding:9px 14px;font-size:14px}
 .tg{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:var(--rs);border:1px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer}.tg svg{width:17px;height:17px}.tg .sun{display:none}[data-mode="dark"] .tg .sun{display:block}[data-mode="dark"] .tg .moon{display:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;border-radius:var(--rb);padding:13px 20px;border:1px solid transparent;transition:transform .15s,opacity .15s;white-space:nowrap}
@@ -222,12 +224,13 @@ footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-s
 footer .pw{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}footer .pw img{width:18px;height:18px}footer .pw b{color:var(--text)}
 .preview{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#F27D26;color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .bar{display:none}
+@media(max-width:1000px){.links{display:none}}
 @media(max-width:820px){.links{display:none}.nav .right .btn{display:none}.featured{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}.visit{grid-template-columns:1fr}section{padding:52px 0}
 .bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:25;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}.bar .btn{padding:12px 10px;font-size:14px}body.hasbar{padding-bottom:76px}.preview{bottom:84px}}
 `;
 }
 
-function render(d, { canonical, preview }) {
+function render(d, { canonical, preview, designing }) {
   const v = d.venue, s = d.site, c = s.content || {}, th = s.theme || {}, on = Object.assign({ menu: true, specials: true, gallery: true, reviews: true, events: true, order: true, join: true, hours: true, map: true }, s.sections || {});
   // Sites v4: every visual decision comes from tokens(); visitors can still flip light/dark (remembered on their device).
   const T = tokens(s, v);
@@ -363,7 +366,7 @@ ${(() => {
 })()}
 <footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${d.links.join && on.join ? `<a href="${esc(d.links.join)}" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)} →</a>` : ""}</div></footer>
 ${bar.length ? `<div class="bar">${bar.join("")}</div>` : ""}
-${preview ? '<div class="preview">Preview — not published yet</div>' : ""}
+${preview && !designing ? '<div class="preview">Preview — not published yet</div>' : ""}
 ${preview ? "" : `<script>(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var b=JSON.stringify(${JSON.stringify(d.site.custom_domain ? { p_host: d.site.custom_domain } : { p_slug: s.slug })});fetch("${SUPABASE_URL}/rest/v1/rpc/site_hit",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","apikey":"${ANON}","Authorization":"Bearer ${ANON}"},body:b}).catch(function(){})}catch(e){}})()</script>`}
 </body></html>`;
 }
@@ -502,7 +505,9 @@ module.exports = async (req, res) => {
         }
       } catch { /* ignore a bad t */ }
     }
-    const html = render(data, { canonical, preview: (!!preview && data.site.status !== "published") || designing });
+    let html = render(data, { canonical, preview: (!!preview && data.site.status !== "published") || designing, designing });
+    // Tells the Biz design panel the page has really drawn, so it never swaps in a blank frame. Carries no data.
+    if (preview) html = html.replace("</body></html>", `<script>try{if(parent!==window)parent.postMessage({bc:"site-ready"},"*")}catch(e){}</script></body></html>`);
     res.statusCode = 200;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", preview ? "no-store" : "public, s-maxage=60, stale-while-revalidate=600");
