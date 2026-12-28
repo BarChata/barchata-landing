@@ -249,7 +249,7 @@ ${tagline ? `<p>${esc(tagline)}</p>` : about ? `<p>${esc(about.slice(0, 180))}</
 <div class="ctas">${ctas.slice(0, 2).join("")}</div>
 ${facts.length ? `<div class="facts">${facts.map((f) => f === place ? `<a href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">${ICON.pin}${esc(f)}</a>` : f === v.phone ? `<a href="tel:${esc(tel)}">${ICON.phone}${esc(f)}</a>` : `<span>${ICON.clock}${esc(f)}</span>`).join("")}</div>` : ""}</div>${night ? "" : `<div class="img" style="${hero ? `background-image:url('${esc(hero)}')` : ""}"></div>`}</div></header>
 ${specialsHtml}
-${about && tagline ? `<section><div class="wrap" style="max-width:760px"><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2><p class="sub" style="margin-bottom:0;font-size:18px">${esc(about)}</p></div></section>` : ""}
+${about && tagline ? `<section><div class="wrap"><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2><p class="sub" style="margin-bottom:0;font-size:18px;max-width:62ch">${esc(about)}</p></div></section>` : ""}
 ${menuHtml}
 ${eventsHtml}
 ${galleryHtml}
