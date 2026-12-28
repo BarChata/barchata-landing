@@ -33,9 +33,15 @@ h1,h2,h3{letter-spacing:-0.025em;line-height:1.1}
 .btn-ghost{background:var(--surface);border-color:var(--border);color:var(--text)}.btn-ghost:hover{border-color:var(--text-3)}
 .theme-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--text)}
 .theme-btn svg{width:18px;height:18px}
-.hero{padding:84px 0 56px}
+.hero{padding:72px 0 56px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:56px;align-items:center}
+.hero-vis{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/3;background:#0C0C0C;box-shadow:0 30px 80px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.06)}
+.hero-vis img{display:block;width:100%;height:100%;object-fit:cover}
+.hero-vis:after{content:"";position:absolute;inset:0;border-radius:24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);pointer-events:none}
+[data-theme="dark"] .hero-vis{box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(242,125,38,.08)}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr;gap:36px}.hero-vis{max-width:640px}}
 .eyebrow{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);margin-bottom:16px}
-.hero h1{font-size:clamp(38px,6vw,64px);font-weight:700;max-width:860px}
+.hero h1{font-size:clamp(36px,4.6vw,56px);font-weight:700;max-width:860px}
 .hero h1 em{font-style:normal;color:var(--orange)}
 .lead{font-size:19px;color:var(--text-2);max-width:680px;margin:22px 0 30px}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
@@ -71,10 +77,21 @@ footer{border-top:1px solid var(--border);padding:40px 0;font-size:14px;color:va
 .f-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:14px}
 .f-links a:hover{color:var(--text)}
 .disc{font-size:13px;color:var(--text-3);margin-top:16px}
-@media(max-width:760px){.nav-links{display:none}.hero{padding:56px 0 40px}}
+.btn{white-space:nowrap}
+@media(max-width:760px){.nav-links{display:none}.hero{padding:48px 0 36px}.nav-inner{padding:12px 16px}.nav-right .btn-ghost{display:none}.nav-right .btn-primary{padding:10px 14px!important;font-size:14px}}
 """
 
 LOGO = "/assets/barchata-icon.png"
+
+VISUALS = {
+    "pos": "BarChata Register on a tablet at a bar counter, showing the guest 30 Hearts earned on the bill",
+    "phone": "BarChata Line dashboard — your business number, who rings, and Mia the AI assistant — with an incoming call",
+    "bartv": "BarTV on a bar television running live trivia with a scan-to-play code",
+    "loyalty": "The BarChata customer screen showing Hearts earned on this visit and one-tap sign-up",
+    "ordering": "BarGrub online ordering on a phone next to a printed pickup ticket",
+    "gift": "Two BarChata digital gift cards for a bar and a café",
+}
+PRODUCT_VISUAL = {"/pos": "pos", "/phone": "phone", "/bartv": "bartv", "/loyalty": "loyalty", "/online-ordering": "ordering", "/gift-cards": "gift"}
 
 FOOTER_LINKS = [("/pos", "POS"), ("/phone", "Business phone"), ("/bartv", "BarTV"), ("/loyalty", "Loyalty"), ("/online-ordering", "Online ordering"), ("/gift-cards", "Gift cards"),
                 ("/vs/toast", "vs Toast"), ("/vs/square", "vs Square"), ("/vs/owner", "vs Owner"), ("/vs/lightspeed", "vs Lightspeed"),
@@ -103,7 +120,8 @@ ORG = {"@type": "Organization", "@id": "https://www.barchata.com/#org", "name": 
        "foundingDate": "2025", "foundingLocation": {"@type": "Place", "name": "Toronto, Ontario, Canada"},
        "address": {"@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA"},
        "areaServed": ["CA", "US", "MX", "BR"], "knowsAbout": ["point of sale", "restaurant POS", "bar POS", "customer loyalty programs", "business phone systems", "AI phone answering", "digital signage for bars", "online ordering", "gift cards"],
-       "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "email": "hello@barchata.com", "areaServed": ["CA", "US"], "availableLanguage": ["en", "fr", "pt", "es"]},
+       "telephone": "+1-437-525-4646", "email": "hello@barchata.com", "openingHours": "Mo-Fr 09:00-18:00",
+       "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "telephone": "+1-437-525-4646", "email": "hello@barchata.com", "areaServed": ["CA", "US", "MX"], "availableLanguage": ["en", "fr", "pt", "es"]},
        "sameAs": ["https://www.instagram.com/barchataapp", "https://www.tiktok.com/@barchataapp", "https://www.youtube.com/@barchataapp",
                   "https://apps.apple.com/app/barchata-social/id6769344926", "https://play.google.com/store/apps/details?id=com.barchata.social",
                   "https://docs.barchata.com/", "https://partners.barchata.com/", "https://marketplace.barchata.com/", "https://biz.barchata.com/"]}
@@ -116,13 +134,18 @@ def crumbs(slug, title):
     return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(parts)]}
 
 
-def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_label="Claim your business — free"):
+def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_label="Claim your business — free", visual=None):
     url = f"https://www.barchata.com{slug}"
+    og = f"https://www.barchata.com/assets/products/{visual}-og.jpg" if visual else "https://www.barchata.com/assets/og-home.png"
     faq_ld = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
     graph = [ORG, WEBSITE, {"@type": "WebPage", "url": url, "name": title, "description": desc, "isPartOf": {"@id": "https://www.barchata.com/#site"}, "publisher": {"@id": "https://www.barchata.com/#org"}, "inLanguage": "en-CA"}, crumbs(slug, title)]
     if faq: graph.append(faq_ld)
     if ld_extra: graph.append(ld_extra)
     faq_html = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in faq)
+    vis_html = ""
+    if visual:
+        v = VISUALS[visual]
+        vis_html = f'<div class="hero-vis"><img src="/assets/products/{visual}.webp" srcset="/assets/products/{visual}-800.webp 800w, /assets/products/{visual}.webp 1800w" sizes="(max-width:960px) 92vw, 46vw" width="1800" height="1350" alt="{v}" fetchpriority="high"></div>'
     footer = "".join(f'<a href="{h}">{t}</a>' for h, t in FOOTER_LINKS)
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -132,7 +155,7 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:url" content="{url}"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">
-<meta property="og:image" content="https://www.barchata.com/assets/og-home.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://www.barchata.com/assets/og-home.png">
+<meta property="og:image" content="{og}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{og}">
 <meta name="theme-color" content="#F27D26">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -147,20 +170,20 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
   <div class="nav-links"><a href="/pos">POS</a><a href="/phone">Phone</a><a href="/loyalty">Loyalty</a><a href="/bartv">BarTV</a><a href="/online-ordering">Ordering</a><a href="/#pricing">Pricing</a><a href="/about">About</a></div>
   <div class="nav-right"><a class="btn btn-ghost" href="https://biz.barchata.com/login" style="padding:10px 14px">Sign in</a><button class="theme-btn" onclick="toggleTheme()" aria-label="Switch light or dark mode"><svg id="t-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></svg></button><a class="btn btn-primary" href="{SIGNUP}" style="padding:10px 16px">Start free</a></div>
 </div></nav>
-<header class="hero"><div class="wrap">
+<header class="hero"><div class="wrap{' hero-grid' if visual else ''}"><div>
   <span class="eyebrow">{eyebrow}</span>
   <h1>{h1}</h1>
   <p class="lead">{lead}</p>
   <div class="btns"><a class="btn btn-primary" href="{SIGNUP}">{cta_label}</a><a class="btn btn-ghost" href="{GRADE}">Grade my business — free report</a></div>
   <p class="note">No contract. No credit card to start. Built in Canada — serving Canada, the US and Latin America — for every business that runs on repeat customers.</p>
-</div></header>
+</div>{vis_html}</div></header>
 {body}
 <section><div class="wrap"><h2>Plans</h2><p class="sub">Priced per location. Annual billing takes 15% off. Setup fees can be waived by your BarChata rep.</p>
 <div class="price">{''.join(f'<div class="card"><small>{n}</small><b>{p}</b><p>{d}</p></div>' for n, p, d in PLANS)}</div>
 <p class="disc">Founding Venues: the first 100 businesses get every add-on for $250/mo. <a href="/founders" style="color:var(--orange)">See the Founders offer →</a></p></div></section>
 <section class="alt"><div class="wrap"><h2>Questions</h2><div class="faq">{faq_html}</div></div></section>
 <section><div class="wrap"><div class="cta"><h2>See what customers see when they search for you</h2><p>Free 30-second scan of your Google listing, your website and the businesses around you — with what fixes it.</p><a class="btn btn-primary" href="{GRADE}">Grade my business</a></div></div></section>
-<footer><div class="wrap"><div class="f-links">{footer}</div><div>© BarChata Corp · Canada · US · Latin America · The register, the phone, the TVs and the loyalty program, in one place.</div></div></footer>
+<footer><div class="wrap"><div class="f-links">{footer}</div><div style="margin-bottom:8px"><a href="tel:+14375254646">+1 437-525-4646</a> · <a href="mailto:hello@barchata.com">hello@barchata.com</a> · Mon–Fri 9:00 am–6:00 pm ET · Toronto, Ontario, Canada</div><div>© BarChata Corp · Canada · US · Latin America · The register, the phone, the TVs and the loyalty program, in one place.</div></div></footer>
 </body></html>
 """
 
@@ -499,7 +522,7 @@ def about_page():
 def main():
     out = []
     for slug, p in PRODUCTS.items():
-        html = page(slug, p["title"], p["desc"], p["h1"], p["lead"], p["eyebrow"], p["body"], p["faq"], p.get("ld_extra"))
+        html = page(slug, p["title"], p["desc"], p["h1"], p["lead"], p["eyebrow"], p["body"], p["faq"], p.get("ld_extra"), visual=PRODUCT_VISUAL.get(slug))
         path = ROOT / (slug.strip("/") + ".html"); path.write_text(html); out.append(slug)
     (ROOT / "vs").mkdir(exist_ok=True)
     for slug, (name, who, rows, verdict) in VS.items():
