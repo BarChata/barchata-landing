@@ -17,6 +17,10 @@ if (!ANON) {
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Owner-typed links: only web, phone, email or same-page links. Anything else (javascript:, data:) becomes "#".
+const href = (u) => { const t = String(u ?? "").trim(); return esc(/^(https?:\/\/|tel:|mailto:|#|\/(?!\/))/i.test(t) ? t : /^[a-z0-9-]+(\.[a-z0-9-]+)+([\/?#]|$)/i.test(t) ? "https://" + t : "#"); };
+// Photo addresses inside CSS url('…'): quotes, brackets and backslashes are percent-encoded so they can't break out.
+const cssu = (u) => esc(String(u ?? "").replace(/['"()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")));
 const money = (n) => (n == null || isNaN(Number(n)) ? "" : "$" + Number(n).toFixed(Number(n) % 1 ? 2 : 0));
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const DAY_SHORT = { monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu", friday: "Fri", saturday: "Sat", sunday: "Sun" };
@@ -250,7 +254,7 @@ function render(d, { canonical, preview }) {
   const ctas = [];
   if (on.order && d.links.order) ctas.push(`<a class="btn p" href="${esc(d.links.order)}">Order online</a>`);
   if (on.join && d.links.join) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="${esc(d.links.join)}">Join rewards</a>`);
-  if (c.cta_url && c.cta_label) ctas.push(`<a class="btn g" href="${esc(c.cta_url)}">${esc(c.cta_label)}</a>`);
+  if (c.cta_url && c.cta_label) ctas.push(`<a class="btn g" href="${href(c.cta_url)}">${esc(c.cta_label)}</a>`);
   if (tel) ctas.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
   if (place && on.map) ctas.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
 
@@ -285,12 +289,12 @@ function render(d, { canonical, preview }) {
   // Sites v4: the owner's own sections (Biz → Website → Design → Sections) — "Private events", "Our story", "Catering"…
   let blocks = Array.isArray(c.blocks) ? c.blocks : [];
   blocks = blocks.filter((b) => b && (b.title || b.body)).slice(0, 8);
-  const blocksHtml = blocks.map((b, i) => `<section id="${esc(b.id || "s" + i)}"><div class="wrap"><div class="block ${b.image_url ? (i % 2 ? "right" : "") : "noimg"}">${b.image_url ? `<div class="im" style="background-image:url('${esc(b.image_url)}')"></div>` : ""}<div>${b.eyebrow ? `<span class="eyebrow">${esc(b.eyebrow)}</span>` : ""}<h2>${esc(b.title || "")}</h2>${b.body ? `<p>${esc(b.body)}</p>` : ""}${b.cta_url && b.cta_label ? `<div style="margin-top:22px"><a class="btn p" href="${esc(b.cta_url)}">${esc(b.cta_label)}</a></div>` : ""}</div></div></div></section>`).join("");
+  const blocksHtml = blocks.map((b, i) => `<section id="${esc(b.id || "s" + i)}"><div class="wrap"><div class="block ${b.image_url ? (i % 2 ? "right" : "") : "noimg"}">${b.image_url ? `<div class="im" style="background-image:url('${cssu(b.image_url)}')"></div>` : ""}<div>${b.eyebrow ? `<span class="eyebrow">${esc(b.eyebrow)}</span>` : ""}<h2>${esc(b.title || "")}</h2>${b.body ? `<p>${esc(b.body)}</p>` : ""}${b.cta_url && b.cta_label ? `<div style="margin-top:22px"><a class="btn p" href="${href(b.cta_url)}">${esc(b.cta_label)}</a></div>` : ""}</div></div></div></section>`).join("");
   const announce = String(c.announce || "").trim().slice(0, 140);
 
   const offers = Array.isArray(d.offers) ? d.offers : [];
   const base = (canonical || "").replace(/\/$/, "");
-  const offersHtml = offers.length ? `<section id="offers"><div class="wrap"><span class="eyebrow">Right now</span><h2>Offers</h2><div class="offers">${offers.map((p) => `<a class="of" href="${esc(base)}/p/${esc(p.slug)}">${p.image_url ? `<div class="ph" style="background-image:url('${esc(p.image_url)}')"></div>` : ""}<div class="tx">${p.offer ? `<small>${esc(p.offer)}</small>` : ""}<b>${esc(p.headline || p.title)}</b>${p.ends_at ? `<span>Ends ${esc(new Date(p.ends_at).toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", month: "short", day: "numeric" }))}</span>` : `<span>See the offer →</span>`}</div></a>`).join("")}</div></div></section>` : "";
+  const offersHtml = offers.length ? `<section id="offers"><div class="wrap"><span class="eyebrow">Right now</span><h2>Offers</h2><div class="offers">${offers.map((p) => `<a class="of" href="${esc(base)}/p/${esc(p.slug)}">${p.image_url ? `<div class="ph" style="background-image:url('${cssu(p.image_url)}')"></div>` : ""}<div class="tx">${p.offer ? `<small>${esc(p.offer)}</small>` : ""}<b>${esc(p.headline || p.title)}</b>${p.ends_at ? `<span>Ends ${esc(new Date(p.ends_at).toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", month: "short", day: "numeric" }))}</span>` : `<span>See the offer →</span>`}</div></a>`).join("")}</div></div></section>` : "";
   const specialsHtml = on.specials && d.specials.length ? `<section id="specials"><div class="wrap"><span class="eyebrow">This week</span><h2>Specials</h2><div class="specials">${d.specials.map((sp) => `<div class="sp"><span class="day">${esc(specialDays(sp.days))}</span><div>${sp.time_start ? `<small>${esc(h12(sp.time_start))}${sp.time_end ? "–" + esc(h12(sp.time_end)) : ""}</small>` : ""}<b>${esc(sp.title)}</b>${sp.description ? `<p>${esc(sp.description)}</p>` : ""}</div></div>`).join("")}</div></div></section>` : "";
 
   const menuHtml = on.menu && d.menu.length ? `<section id="menu"><div class="wrap"><span class="eyebrow">Menu</span><h2>${esc(c.menu_title || "What we're serving")}</h2><p class="sub">${esc(c.menu_sub || "Prices before tax. Ask us about allergies — we're happy to help.")}</p>
@@ -298,7 +302,7 @@ ${featured.length ? `<div class="featured">${featured.map((i) => `<div class="fi
 <div class="menu">${d.menu.map((cat) => `<div class="cat"><h3>${esc(cat.name)}</h3>${(cat.items || []).map((i) => `<div class="it"><b>${esc(i.name)}</b><em>${money(i.price)}</em>${i.description ? `<p>${esc(i.description)}</p>` : ""}</div>`).join("")}</div>`).join("")}</div>
 ${d.links.order && on.order ? `<div style="margin-top:34px"><a class="btn p" href="${esc(d.links.order)}">Order for pickup</a></div>` : ""}</div></section>` : "";
 
-  const eventsHtml = on.events && d.events.length ? `<section id="events"><div class="wrap"><span class="eyebrow">Coming up</span><h2>Events</h2><div class="events">${d.events.map((e) => { const dt = e.starts_at ? new Date(e.starts_at) : null; const when = dt ? dt.toLocaleString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; return `<div class="ev">${e.image_url ? `<img src="${esc(e.image_url)}" alt="" loading="lazy">` : ""}<div><small>${esc(when)}</small><b>${esc(e.title)}</b>${e.description ? `<p>${esc(String(e.description).slice(0, 140))}</p>` : ""}${e.ticket_url ? `<p style="margin-top:10px"><a class="btn g" style="padding:9px 14px;font-size:14px" href="${esc(e.ticket_url)}">Tickets</a></p>` : ""}</div></div>`; }).join("")}</div></div></section>` : "";
+  const eventsHtml = on.events && d.events.length ? `<section id="events"><div class="wrap"><span class="eyebrow">Coming up</span><h2>Events</h2><div class="events">${d.events.map((e) => { const dt = e.starts_at ? new Date(e.starts_at) : null; const when = dt ? dt.toLocaleString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; return `<div class="ev">${e.image_url ? `<img src="${esc(e.image_url)}" alt="" loading="lazy">` : ""}<div><small>${esc(when)}</small><b>${esc(e.title)}</b>${e.description ? `<p>${esc(String(e.description).slice(0, 140))}</p>` : ""}${e.ticket_url ? `<p style="margin-top:10px"><a class="btn g" style="padding:9px 14px;font-size:14px" href="${href(e.ticket_url)}">Tickets</a></p>` : ""}</div></div>`; }).join("")}</div></div></section>` : "";
 
   const galleryHtml = on.gallery && d.gallery.length ? `<section id="gallery"><div class="wrap"><span class="eyebrow">Inside</span><h2>Photos</h2><div class="gallery" style="margin-top:28px">${d.gallery.slice(0, 7).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.caption || name)}" loading="lazy">`).join("")}</div></div></section>` : "";
 
@@ -344,11 +348,11 @@ ${(() => {
   const ctaRow = `<div class="ctas">${ctas.slice(0, 2).join("")}</div>`;
   const factsRow = facts.length ? `<div class="facts">${facts.map((f) => f === place ? `<a href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">${ICON.pin}${esc(f)}</a>` : f === v.phone ? `<a href="tel:${esc(tel)}">${ICON.phone}${esc(f)}</a>` : `<span>${ICON.clock}${esc(f)}</span>`).join("")}</div>` : "";
   const photos = [hero, ...d.gallery.map((g) => g.url)].filter((u, i, a) => u && a.indexOf(u) === i);
-  const bgDiv = `<div class="bg" style="${hero ? `background-image:url('${esc(hero)}')` : "background:linear-gradient(135deg,#1a1a1a,#0c0c0c)"}"></div>`;
+  const bgDiv = `<div class="bg" style="${hero ? `background-image:url('${cssu(hero)}')` : "background:linear-gradient(135deg,#1a1a1a,#0c0c0c)"}"></div>`;
   if (layout === "classic" || layout === "bold") return `<header class="hero photo" id="top">${bgDiv}<div class="wrap"><div>${eyebrow}${openPill}${h1}${lead}${ctaRow}${factsRow}</div></div></header>`;
-  if (layout === "editorial") return `<header class="hero" id="top"><div class="wrap"><div>${eyebrow}${openPill}${h1}${lead}${ctaRow}${factsRow}</div><div class="img" style="${hero ? `background-image:url('${esc(hero)}')` : ""}"></div></div></header>`;
-  if (layout === "minimal") return `<header class="hero" id="top"><div class="wrap">${v.logo_url ? `<img class="logo" src="${esc(v.logo_url)}" alt="">` : ""}${eyebrow}${openPill}${h1}${lead}${ctaRow}${factsRow}</div>${photos.length ? `<div class="strip">${photos.slice(0, 3).map((u) => `<div style="background-image:url('${esc(u)}')"></div>`).join("")}</div>` : ""}</header>`;
-  return `<header class="hero" id="top"><div class="wrap"><div class="top"><div>${eyebrow}${h1}${lead}${ctaRow}</div><div class="side">${openPill}${factsRow}</div></div>${photos.length ? `<div class="mosaic">${photos.slice(0, 5).map((u) => `<div style="background-image:url('${esc(u)}')"></div>`).join("")}</div>` : ""}</div></header>`;
+  if (layout === "editorial") return `<header class="hero" id="top"><div class="wrap"><div>${eyebrow}${openPill}${h1}${lead}${ctaRow}${factsRow}</div><div class="img" style="${hero ? `background-image:url('${cssu(hero)}')` : ""}"></div></div></header>`;
+  if (layout === "minimal") return `<header class="hero" id="top"><div class="wrap">${v.logo_url ? `<img class="logo" src="${esc(v.logo_url)}" alt="">` : ""}${eyebrow}${openPill}${h1}${lead}${ctaRow}${factsRow}</div>${photos.length ? `<div class="strip">${photos.slice(0, 3).map((u) => `<div style="background-image:url('${cssu(u)}')"></div>`).join("")}</div>` : ""}</header>`;
+  return `<header class="hero" id="top"><div class="wrap"><div class="top"><div>${eyebrow}${h1}${lead}${ctaRow}</div><div class="side">${openPill}${factsRow}</div></div>${photos.length ? `<div class="mosaic">${photos.slice(0, 5).map((u) => `<div style="background-image:url('${cssu(u)}')"></div>`).join("")}</div>` : ""}</div></header>`;
 })()}
 ${(() => {
   const aboutHtml = about && tagline ? `<section id="about"><div class="wrap"><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2><p class="sub" style="margin-bottom:0;font-size:18px;max-width:62ch">${esc(about)}</p></div></section>` : "";
@@ -415,7 +419,7 @@ ${fontLink(T)}
 <style>${css}</style>
 </head>
 <body>
-<nav class="nav"><div class="wrap"><a class="brand" href="${esc(siteUrl)}">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="">` : ""}${esc(name)}</a><div class="links"><a href="${esc(siteUrl)}#menu">Menu</a><a href="${esc(siteUrl)}#visit">Visit</a></div><div class="right">${ctaHref ? `<a class="btn p" href="${esc(ctaHref)}">${esc(ctaLabel)}</a>` : ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
+<nav class="nav"><div class="wrap"><a class="brand" href="${esc(siteUrl)}">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="">` : ""}${esc(name)}</a><div class="links"><a href="${esc(siteUrl)}#menu">Menu</a><a href="${esc(siteUrl)}#visit">Visit</a></div><div class="right">${ctaHref ? `<a class="btn p" href="${href(ctaHref)}">${esc(ctaLabel)}</a>` : ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
 <main class="lp">
   <div>
     ${d.expired ? `<div class="gone">This offer ended${endsText ? ` on ${esc(endsText)}` : ""}. Here's what's on now:</div>` : d.not_yet ? `<div class="gone">Starts soon — check back${pg.starts_at ? ` on ${esc(new Date(pg.starts_at).toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long", month: "long", day: "numeric" }))}` : ""}.</div>` : ""}
@@ -423,10 +427,10 @@ ${fontLink(T)}
     <h1>${esc(pg.headline || pg.title)}</h1>
     ${pg.body ? `<p class="body">${esc(pg.body)}</p>` : ""}
     ${pg.code && !d.expired ? `<div class="code"><span>Show this code</span><b>${esc(pg.code)}</b></div>` : ""}
-    <div class="cta">${ctaHref && !d.expired ? `<a class="btn p" href="${esc(ctaHref)}" onclick="try{navigator.sendBeacon&&fetch('${esc(d.clickUrl || "")}',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':'${esc(d.apikey || "")}'},body:'{\"p_id\":\"${esc(pg.id)}\"}'})}catch(e){}">${esc(ctaLabel)}</a>` : ""}<a class="btn g" href="${esc(siteUrl)}">See the full site</a></div>
+    <div class="cta">${ctaHref && !d.expired ? `<a class="btn p" href="${href(ctaHref)}" onclick="try{navigator.sendBeacon&&fetch('${esc(d.clickUrl || "")}',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':'${esc(d.apikey || "")}'},body:'{\"p_id\":\"${esc(pg.id)}\"}'})}catch(e){}">${esc(ctaLabel)}</a>` : ""}<a class="btn g" href="${esc(siteUrl)}">See the full site</a></div>
     <div class="meta">${o ? `<span>${o.isOpen ? `Open now · until ${esc(o.close)}` : `Closed now · opens ${esc(o.open)}`}</span>` : ""}${place ? `<span>${esc(place)}</span>` : ""}${v.phone ? `<span>${esc(v.phone)}</span>` : ""}${ends && !d.expired ? `<span>Ends ${esc(endsText)}</span>` : ""}</div>
   </div>
-  <div class="img" style="${hero ? `background-image:url('${esc(hero)}')` : ""}"></div>
+  <div class="img" style="${hero ? `background-image:url('${cssu(hero)}')` : ""}"></div>
 </main>
 <footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div><a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a></div></footer>
 ${preview ? '<div class="preview">Preview — not live yet</div>' : ""}
