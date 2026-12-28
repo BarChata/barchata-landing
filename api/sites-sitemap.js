@@ -20,7 +20,10 @@ module.exports = async (req, res) => {
     const r = await fetch(`${url}/rest/v1/rpc/site_public_list`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: "{}" });
     if (r.ok) rows = (await r.json()) || [];
   } catch (e) { console.error("sites sitemap", e && e.message); }
-  const body = rows.map((s) => `  <url><loc>${esc(s.custom_domain ? `https://${s.custom_domain}/` : `https://barchata.com/site/${s.slug}`)}</loc>${s.updated_at ? `<lastmod>${esc(String(s.updated_at).slice(0, 10))}</lastmod>` : ""}<changefreq>weekly</changefreq><priority>0.7</priority></url>`).join("\n");
+  const slugify = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const cities = [...new Set(rows.map((s) => slugify(s.city)).filter(Boolean))];
+  const dirs = [`  <url><loc>https://www.barchata.com/sites</loc><changefreq>daily</changefreq><priority>0.6</priority></url>`, ...cities.map((c) => `  <url><loc>https://www.barchata.com/sites/${c}</loc><changefreq>daily</changefreq><priority>0.6</priority></url>`)].join("\n");
+  const body = dirs + "\n" + rows.map((s) => `  <url><loc>${esc(s.custom_domain ? `https://${s.custom_domain}/` : `https://barchata.com/site/${s.slug}`)}</loc>${s.updated_at ? `<lastmod>${esc(String(s.updated_at).slice(0, 10))}</lastmod>` : ""}<changefreq>weekly</changefreq><priority>0.7</priority></url>`).join("\n");
   res.statusCode = 200;
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");

@@ -187,7 +187,7 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <script type="application/ld+json">{json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)}</script>
 {theme_js()}
-<style>{CSS}</style>
+<style>{CSS}{SHELL_CSS}</style>
 </head>
 <body>
 <nav class="nav"><div class="nav-inner">
@@ -477,7 +477,7 @@ def city_page(slug, name, region, cc, listed, bars, rest, hoods):
         ("", "Loyalty that customers actually carry", f"BarChata Social is one app for every place in {name} that uses it — not another card for a wallet."),
         ("", "The phone gets answered", "Missed calls become texts and bookings instead of a voicemail nobody checks."),
         ("", "Local pricing and support", support_line),
-    ])) + f'<section class="alt"><div class="wrap"><p class="sub" style="margin:0">BarChata in {cname}: <a href="{curl}" style="color:var(--orange)">see every {cshort} city →</a></p></div></section>'
+    ])) + sites_block(slug, name) + f'<section class="alt"><div class="wrap"><p class="sub" style="margin:0">BarChata in {cname}: <a href="{curl}" style="color:var(--orange)">see every {cshort} city →</a></p></div></section>'
     faq = [(f"Is BarChata available in {name}?", f"Yes. BarChata Social already lists {n} places in {name}, and BarChata Biz — the register, phone, screens and loyalty — is available across {region}."),
            (f"How much does a POS cost for a {name} bar or restaurant?", f"The Register itself is free with a listing. {price_line} See the plans below."),
            ("Do I need new hardware?", "Usually not. Register runs in the browser on an iPad, Android tablet or laptop; most receipt printers and cash drawers connect."),
@@ -490,6 +490,13 @@ def city_page(slug, name, region, cc, listed, bars, rest, hoods):
                 ld_extra={"@type": "Service", "name": f"BarChata POS and loyalty in {name}", "serviceType": "Point of sale, loyalty program and business phone for local businesses",
                           "provider": {"@id": "https://www.barchata.com/#org"}, "areaServed": {"@type": "City", "name": name, "containedInPlace": {"@type": "AdministrativeArea", "name": region, "containedInPlace": {"@type": "Country", "name": country}}}},
                 cta_label=f"Claim my {name} business — free")
+
+
+def sites_block(slug, name):
+    """Dec 28, 2026: every {city} page links to /sites/{city} (crawlable) and shows the newest sites live."""
+    return f'<section><div class="wrap"><h2>{name} places with their website on BarChata</h2><p class="sub">Each one is a real business page — menu, hours, specials, photos and online ordering — built from BarChata Biz. <a href="/sites{slug}" style="color:var(--orange)">See all {name} sites →</a></p>' \
+           f'<div class="dir" id="bc-sites" data-city="{name}"></div>' \
+           f'<script>(function(){{var g=document.getElementById("bc-sites");fetch("/api/sites-dir?format=json&city="+encodeURIComponent(g.dataset.city)).then(function(r){{return r.json()}}).then(function(j){{var L=(j.sites||[]).slice(0,6);if(!L.length){{g.outerHTML=\'<p class="sub" style="margin-top:8px">Be the first {name} business here — <a href="{SIGNUP}" style="color:var(--orange)">start free</a>.</p>\';return}}g.innerHTML=L.map(function(s){{return \'<a href="\'+s.url+\'"><div class="ph" style="\'+(s.image?"background-image:url(\'"+s.image+"\')":"")+\'"></div><div class="tx"><b>\'+s.name+\'</b><span>\'+[s.category,s.city].filter(Boolean).join(" · ")+\'</span></div></a>\'}}).join("")}}).catch(function(){{g.remove()}})}})()</script></div></section>'
 
 
 def country_page(cc):
@@ -545,8 +552,59 @@ def about_page():
                 "About BarChata Corp.", body, faq, ld_extra={"@type": "AboutPage", "url": "https://www.barchata.com/about", "mainEntity": {"@id": "https://www.barchata.com/#org"}}, cta_label="Start free")
 
 
+SHELL_CSS = """
+.dir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.dir a{display:block;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--surface);color:inherit;transition:transform .15s,box-shadow .15s}
+.dir a:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(0,0,0,.08)}
+.dir .ph{aspect-ratio:16/10;background:var(--bg-alt) center/cover no-repeat}
+.dir .tx{padding:14px 16px 16px}.dir b{display:block;font-size:17px;letter-spacing:-.01em}.dir span{display:block;color:var(--text-2);font-size:13.5px;margin-top:3px}
+.dir-cities{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.dir-cities a{border:1px solid var(--border);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--text-2);background:var(--surface)}.dir-cities a.on,.dir-cities a:hover{border-color:var(--orange);color:var(--orange)}
+.dir-empty{border:1px dashed var(--border);border-radius:18px;padding:36px;text-align:center;color:var(--text-2);margin-top:28px}
+@media(max-width:900px){.dir{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.dir{grid-template-columns:1fr}}
+"""
+
+def shell_template():
+    """Nav + hero + {{BODY}} + CTA + footer with the real CSS, for pages a Vercel function renders at request time
+    (api/sites-dir.js). Placeholders: {{TITLE}} {{DESC}} {{URL}} {{EYEBROW}} {{H1}} {{LEAD}} {{BODY}} {{LD}} {{ROBOTS}}."""
+    footer = "".join(f'<a href="{h}">{t}</a>' for h, t in FOOTER_LINKS)
+    return f"""<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{{{TITLE}}}}</title>
+<meta name="description" content="{{{{DESC}}}}">
+<link rel="canonical" href="{{{{URL}}}}">{{{{ROBOTS}}}}
+<meta property="og:type" content="website"><meta property="og:url" content="{{{{URL}}}}"><meta property="og:title" content="{{{{TITLE}}}}"><meta property="og:description" content="{{{{DESC}}}}">
+<meta property="og:image" content="https://www.barchata.com/assets/og-home.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://www.barchata.com/assets/og-home.png">
+<meta name="theme-color" content="#F27D26">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<script type="application/ld+json">{{{{LD}}}}</script>
+{theme_js()}
+<style>{CSS}{SHELL_CSS}</style>
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+  <a href="/" class="brand"><img src="{LOGO}" alt="">BarChata</a>
+  <div class="nav-links"><a href="/pos">POS</a><a href="/phone">Phone</a><a href="/loyalty">Loyalty</a><a href="/bartv">BarTV</a><a href="/online-ordering">Ordering</a><a href="/#pricing">Pricing</a><a href="/about">About</a></div>
+  <div class="nav-right"><a class="btn btn-ghost" href="https://biz.barchata.com/login" style="padding:10px 14px">Sign in</a><button class="theme-btn" onclick="toggleTheme()" aria-label="Switch light or dark mode"><svg id="t-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></svg></button><a class="btn btn-primary" href="{SIGNUP}" style="padding:10px 16px">Start free</a></div>
+</div></nav>
+<header class="hero"><div class="wrap"><div>
+  <span class="eyebrow">{{{{EYEBROW}}}}</span>
+  <h1>{{{{H1}}}}</h1>
+  <p class="lead">{{{{LEAD}}}}</p>
+</div></div></header>
+{{{{BODY}}}}
+<section><div class="wrap"><div class="cta"><h2>Your business could be on this list by tonight</h2><p>A free website built from your menu, hours and photos — on every BarChata plan, including the free one.</p><a class="btn btn-primary" href="{SIGNUP}">Start free</a></div></div></section>
+<footer><div class="wrap"><div class="f-links">{footer}</div><div style="margin-bottom:8px"><a href="tel:+14375254646">+1 437-525-4646</a> · <a href="mailto:hello@barchata.com">hello@barchata.com</a> · Mon–Fri 9:00 am–6:00 pm ET · Toronto, Ontario, Canada · Serving Canada, US, Mexico and Latin America</div><div>© BarChata Corp · The register, the phone, the TVs and the loyalty program, in one place.</div></div></footer>
+</body></html>
+"""
+
+
 def main():
     out = []
+    (ROOT / "api" / "_shell.html").write_text(shell_template())
     for slug, p in PRODUCTS.items():
         html = page(slug, p["title"], p["desc"], p["h1"], p["lead"], p["eyebrow"], p["body"], p["faq"], p.get("ld_extra"), visual=PRODUCT_VISUAL.get(slug))
         path = ROOT / (slug.strip("/") + ".html"); path.write_text(html); out.append(slug)

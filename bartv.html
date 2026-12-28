@@ -107,6 +107,15 @@ footer{border-top:1px solid var(--border);padding:40px 0;font-size:14px;color:va
 .disc{font-size:13px;color:var(--text-3);margin-top:16px}
 .btn{white-space:nowrap}
 @media(max-width:760px){.nav-links{display:none}.hero{padding:48px 0 36px}.nav-inner{padding:12px 16px}.nav-right .btn-ghost{display:none}.nav-right .btn-primary{padding:10px 14px!important;font-size:14px}}
+
+.dir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.dir a{display:block;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--surface);color:inherit;transition:transform .15s,box-shadow .15s}
+.dir a:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(0,0,0,.08)}
+.dir .ph{aspect-ratio:16/10;background:var(--bg-alt) center/cover no-repeat}
+.dir .tx{padding:14px 16px 16px}.dir b{display:block;font-size:17px;letter-spacing:-.01em}.dir span{display:block;color:var(--text-2);font-size:13.5px;margin-top:3px}
+.dir-cities{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.dir-cities a{border:1px solid var(--border);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--text-2);background:var(--surface)}.dir-cities a.on,.dir-cities a:hover{border-color:var(--orange);color:var(--orange)}
+.dir-empty{border:1px dashed var(--border);border-radius:18px;padding:36px;text-align:center;color:var(--text-2);margin-top:28px}
+@media(max-width:900px){.dir{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.dir{grid-template-columns:1fr}}
 </style>
 </head>
 <body>

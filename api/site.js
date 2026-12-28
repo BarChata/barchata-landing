@@ -174,7 +174,7 @@ h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}.sub{color:var(--muted);fon
 .sp b{font-size:18px;display:block;margin-bottom:4px}.sp small{display:block;color:var(--accent);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}.sp p{color:var(--muted);font-size:15px}
 .featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:34px}
 .fi{border-radius:18px;overflow:hidden;background:var(--bg2);border:1px solid var(--line)}.fi img{aspect-ratio:4/3;width:100%;object-fit:cover}.fi div{padding:14px 16px;display:flex;justify-content:space-between;gap:10px;font-weight:600}.fi span{color:var(--accent)}
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:36px 48px}
+.menu{columns:3 300px;column-gap:48px;column-fill:balance}.cat{margin:0 0 36px}.cat h3{break-after:avoid;-webkit-column-break-after:avoid}.it{break-inside:avoid;-webkit-column-break-inside:avoid}
 .cat h3{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .it{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;border-bottom:1px dashed var(--line)}.it:last-child{border-bottom:0}
 .it b{font-weight:600;font-size:16px}.it em{font-style:normal;font-weight:700;white-space:nowrap}.it p{grid-column:1 / -1;color:var(--muted);font-size:14px;margin-top:-2px}
@@ -252,7 +252,7 @@ ${galleryHtml}
 ${reviewsHtml}
 ${faq.length ? `<section id="faq"${reviewsHtml ? "" : ' class="alt"'}><div class="wrap" style="max-width:820px"><span class="eyebrow">Good to know</span><h2>Questions people ask</h2><div class="faq">${faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></div></section>` : ""}
 ${visitHtml}
-<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${d.links.join && on.join ? `<a href="${esc(d.links.join)}" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a></div></footer>
+<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${d.links.join && on.join ? `<a href="${esc(d.links.join)}" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)} →</a>` : ""}</div></footer>
 ${bar.length ? `<div class="bar">${bar.join("")}</div>` : ""}
 ${preview ? '<div class="preview">Preview — not published yet</div>' : ""}
 </body></html>`;

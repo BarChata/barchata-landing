@@ -75,6 +75,14 @@
   ],
   "rewrites": [
     {
+      "source": "/sites/:city",
+      "destination": "/api/sites-dir?city=:city"
+    },
+    {
+      "source": "/sites",
+      "destination": "/api/sites-dir"
+    },
+    {
       "source": "/sitemap-sites.xml",
       "destination": "/api/sites-sitemap"
     },
@@ -197,6 +205,10 @@
     },
     "api/sites-sitemap.js": {
       "includeFiles": "app/config.js",
+      "maxDuration": 10
+    },
+    "api/sites-dir.js": {
+      "includeFiles": "{app/config.js,api/_shell.html}",
       "maxDuration": 10
     }
   }
