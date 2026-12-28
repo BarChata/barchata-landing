@@ -120,7 +120,13 @@ const PRESETS = {
 // How the menu shows item photos (added in Biz → Menu): auto = small photo beside items that have one · cards = big photo
 // cards first, then the rest as a list · list = words only. Photos open larger when tapped.
 const MENU_STYLES = ["auto", "cards", "list"];
-const DEFAULT_ORDER = ["offers", "specials", "about", "blocks", "menu", "events", "gallery", "reviews", "faq", "visit"];
+const DEFAULT_ORDER = ["offers", "specials", "about", "blocks", "menu", "events", "gallery", "feed", "reviews", "faq", "visit"];
+// A section added after an owner saved their order goes where it normally sits, not at the bottom of the page.
+function fillOrder(saved) {
+  const out = [...new Set(saved)];
+  DEFAULT_ORDER.forEach((k, i) => { if (out.includes(k)) return; const next = DEFAULT_ORDER.slice(i + 1).find((x) => out.includes(x)); out.splice(next ? out.indexOf(next) : out.length, 0, k); });
+  return out;
+}
 const hex = (h, fb) => (/^#[0-9a-f]{6}$/i.test(h || "") ? h : fb);
 // Pick white or near-black text for a button on the accent (WCAG-ish luminance).
 function onColor(h) {
@@ -128,6 +134,43 @@ function onColor(h) {
   const L = [r, g, b].map((c) => { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); });
   return (.2126 * L[0] + .7152 * L[1] + .0722 * L[2]) > .5 ? "#111111" : "#FFFFFF";
 }
+// ---- Live feed (Dec 28, 2026): reviews, photos and stories guests share in BarChata Social. Off until the business turns it on.
+const F_ICON = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>',
+};
+const feedKey = (i) => `${i.kind}-${i.id}-${i.pinned ? 1 : 0}${String(i.reply || "").length}`;
+const feedStars = (n) => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
+const isMedia = (u) => /^https:\/\//i.test(u || "");
+function feedCard(i, venueName) {
+  const vid = i.media_type === "video", who = i.ours ? venueName : i.kind === "review" ? i.person : i.username ? `@${i.username}` : i.person;
+  const pic = vid ? i.poster : i.media_url;
+  const badge = i.kind === "story" ? `<span class="fb st" data-x="${esc(i.expires_at)}">Story</span>` : i.ours ? `<span class="fb">From us</span>` : i.pinned ? `<span class="fb">Pinned</span>` : "";
+  const media = i.kind !== "review" && isMedia(i.media_url) ? `<button type="button" class="fm" data-fl="${esc(i.media_url)}"${vid ? " data-v" : ""} data-b="${esc(i.body || "")}" data-w="${esc(who)}" aria-label="${vid ? "Play the video" : "See the photo"} from ${esc(who)}">${isMedia(pic) ? `<img src="${esc(pic)}" alt="${esc(i.body ? String(i.body).slice(0, 120) : `Photo from ${who}`)}" loading="lazy"${vid ? "" : ` onerror="this.closest('.fc').remove()"`}>` : `<span class="nop"></span>`}${vid ? `<span class="pl">${F_ICON.play}</span>` : ""}${badge}</button>` : "";
+  const av = isMedia(i.avatar_url) && !i.ours ? `<img src="${esc(i.avatar_url)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="av">${esc(String(who).replace("@", "").slice(0, 1).toUpperCase())}</span>`;
+  const name = i.username && !i.ours && i.kind !== "review" ? `<a href="https://barchata.com/u/${esc(encodeURIComponent(i.username))}" rel="ugc nofollow noopener" target="_blank"><b>${esc(who)}</b></a>` : `<b>${esc(who)}</b>`;
+  return `<article class="fc${i.verified ? " vf" : ""}" data-k="${esc(feedKey(i))}" data-t="${i.kind === "post" ? "photo" : esc(i.kind)}">${media}<div class="ft">${i.kind === "review" ? `<div class="s" role="img" aria-label="${Number(i.rating)} out of 5">${feedStars(Number(i.rating) || 0)}</div>` : ""}${i.body ? `<p>${esc(i.body)}</p>` : ""}${i.verified ? `<div class="fv" title="BarChata checked this guest's receipt">${F_ICON.ok} Verified review</div>` : ""}<div class="fw">${av}${name}<time datetime="${esc(i.created_at)}"></time></div>${i.reply ? `<div class="fr"><b>Reply from ${esc(venueName)}</b>${esc(i.reply)}</div>` : ""}</div></article>`;
+}
+function feedSection(f, v, s) {
+  const items = f.items || [], kinds = [["review", "Reviews"], ["photo", "Photos"], ["story", "Stories"]].filter(([k]) => items.some((i) => (i.kind === "post" ? "photo" : i.kind) === k));
+  const share = `https://barchata.com/venue/${esc(v.id)}`, q = s.custom_domain ? `host=${encodeURIComponent(s.custom_domain)}` : `slug=${encodeURIComponent(s.slug)}`;
+  const avg = f.reviews && f.average && f.count ? `<div class="rating"><b>${Number(f.average).toFixed(1)}</b><div><div class="st" aria-hidden="true">${stars(f.average)}</div><small>${Number(f.count).toLocaleString("en-CA")} BarChata review${Number(f.count) === 1 ? "" : "s"}${f.chosen ? ", not all shown here" : ""}</small></div></div>` : "";
+  return `<section id="feed"><div class="wrap"><span class="eyebrow">Live from BarChata</span><h2>${esc(f.title || "What people are saying")}</h2><div class="fdh">${avg}<span class="fdlive"><i></i>New posts appear here by themselves</span></div>
+<div class="fdc"${kinds.length > 1 ? "" : " hidden"}><button type="button" data-f="" aria-pressed="true">All</button>${[["review", "Reviews"], ["photo", "Photos"], ["story", "Stories"]].map(([k, n]) => `<button type="button" data-f="${k}" aria-pressed="false"${kinds.some(([x]) => x === k) ? "" : " hidden"}>${n}</button>`).join("")}<button type="button" class="vf" data-f="vf" aria-pressed="false"${items.some((i) => i.verified) ? "" : " hidden"}>${F_ICON.ok}Verified</button></div>
+<div class="fd${f.layout === "strip" ? " strip" : ""}"${f.layout === "strip" ? ' tabindex="0" role="region" aria-label="Posts and reviews"' : ""} data-n="${esc(v.name)}">${items.map((i) => feedCard(i, v.name)).join("")}</div>
+<p class="fde" style="color:var(--muted)"${items.length ? " hidden" : ""}>Nothing here yet. Be the first to share.</p>
+<div class="fdf"><button type="button" class="fdm" hidden>Show more</button><a class="btn p" href="${share}" target="_blank" rel="noopener">Share yours in the app</a><p>${f.chosen ? `${esc(v.name)} chose the reviews shown here. The average counts all of them. ` : ""}Posts come from people who tagged ${esc(v.name)} in the BarChata app. Is one yours? Delete it or make your account private in the app and it comes off this page. ${items.some((i) => i.verified) ? "Verified means BarChata checked the guest's receipt. " : ""}<a href="mailto:support@barchata.com?subject=${encodeURIComponent(`Report a post on ${v.name}'s website`)}">Report a post</a></p></div></div>
+<dialog class="lb fl" id="fl" aria-label="Post"><button type="button" aria-label="Close">×</button><span></span><div><b></b><p></p></div></dialog>
+<script>(function(){var S=document.getElementById("feed"),L=S.querySelector(".fd"),M=S.querySelector(".fdm"),E=S.querySelector(".fde"),C=S.querySelector(".fdc"),D=document.getElementById("fl"),strip=L.classList.contains("strip"),f="",max=innerWidth<=600?6:12,all=false;
+function ago(t){var m=Math.round((Date.now()-new Date(t))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" h ago";var d=Math.round(h/24);return d<30?d+(d>1?" days ago":" day ago"):new Date(t).toLocaleDateString("en-CA",{month:"short",year:"numeric"})}
+function draw(){var n=0,k={},c=[].slice.call(L.children);c.forEach(function(e){var vf=e.classList.contains("vf");k[e.dataset.t]=1;if(vf)k.vf=1;var m=!f||(f==="vf"?vf:e.dataset.t===f);if(m)n++;e.hidden=!m||(!strip&&!all&&n>max);e.querySelector("time").textContent=ago(e.querySelector("time").dateTime);var b=e.querySelector("[data-x]");if(b){var h=Math.ceil((new Date(b.dataset.x)-Date.now())/36e5);if(h<=0)e.hidden=true;else b.textContent="Story · "+h+" h left"}});M.hidden=strip||all||n<=max;E.hidden=!!c.length;C.hidden=Object.keys(k).length<2;[].forEach.call(C.children,function(b){b.hidden=!!b.dataset.f&&!k[b.dataset.f];b.setAttribute("aria-pressed",b.dataset.f===f)});if(f&&!k[f]){f="";draw()}}
+C.addEventListener("click",function(e){var b=e.target.closest("button");if(b){f=b.dataset.f;all=false;draw()}});M.addEventListener("click",function(){all=true;draw()});
+L.addEventListener("click",function(e){var b=e.target.closest("[data-fl]");if(!b||!D.showModal)return;var h=D.querySelector("span"),m;h.textContent="";if("v"in b.dataset){m=document.createElement("video");m.controls=true;m.autoplay=true;m.playsInline=true}else{m=document.createElement("img");m.alt=b.dataset.b||"Photo"}m.src=b.dataset.fl;h.appendChild(m);D.querySelector("b").textContent=b.dataset.w;D.querySelector("p").textContent=b.dataset.b;D.showModal()});
+D.addEventListener("click",function(e){if(e.target===D||e.target.closest("button"))D.close()});D.addEventListener("close",function(){D.querySelector("span").textContent=""});
+function get(){if(document.hidden)return;fetch("/api/site?feed=1&${q}").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.items)return;if(j.off){S.hidden=true;return}S.hidden=false;var old={};[].forEach.call(L.children,function(e){old[e.dataset.k]=e});var ks=Object.keys(old),same=ks.length===j.items.length&&j.items.every(function(i){return old[i.k]});if(!same){var fr=document.createDocumentFragment();j.items.forEach(function(i){var e=old[i.k];if(!e){var t=document.createElement("template");t.innerHTML=i.h;e=t.content.firstElementChild;e.classList.add("new")}fr.appendChild(e)});L.textContent="";L.appendChild(fr)}draw()}).catch(function(){})}
+draw();${s.designing ? "" : 'setTimeout(get,4000);setInterval(get,25000);document.addEventListener("visibilitychange",get)'}})()</script></section>`;
+}
+
 // Resolve everything the renderer needs from the saved site (+ an optional override while the owner is designing).
 function tokens(s, v) {
   const th = Object.assign({}, s.theme || {});
@@ -140,7 +183,7 @@ function tokens(s, v) {
   const pal = PALETTES[palette];
   const mode = th.mode === "light" || th.mode === "dark" ? th.mode : pal.mode;
   const autoMode = th.mode === "auto";
-  const order = Array.isArray(th.order) && th.order.length ? th.order.filter((k) => DEFAULT_ORDER.includes(k)).concat(DEFAULT_ORDER.filter((k) => !th.order.includes(k))) : DEFAULT_ORDER;
+  const order = Array.isArray(th.order) && th.order.length ? fillOrder(th.order.filter((k) => DEFAULT_ORDER.includes(k))) : DEFAULT_ORDER;
   const menuStyle = MENU_STYLES.includes(th.menu) ? th.menu : "auto";
   return { menuStyle, layout, font, palette, shape, accent, mode, autoMode, order, F: FONTS[font], P: pal, S: SHAPES[shape], preset };
 }
@@ -226,6 +269,16 @@ ${layout === "bold" ? ".menu{columns:2 360px}.it b{font-size:18px}.it em{font-si
 .hb{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-13px -8px -13px 0;padding:0;border:0;background:none;color:#E0457B;vertical-align:middle;cursor:pointer}.hb svg{width:19px;height:19px}.hb:hover svg{transform:scale(1.12)}.mcw{position:relative;display:flex;min-width:0}.mcw .mc{flex:1}.mcw .hb{position:absolute;top:10px;right:10px;margin:0;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .hnote{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;margin:-6px 0 22px}.hnote svg{width:16px;height:16px;color:#E0457B;flex:none}
 .hs{max-width:420px}.hs h3{margin:0;font-size:21px;font-family:${F.head};overflow-wrap:anywhere;padding-right:44px}.lb.hs>div{display:block;padding:22px}.hs ul{list-style:none;margin:16px 0;padding:0;border:1px solid var(--line);border-radius:calc(var(--r)*.7);overflow:hidden}.hs li{display:flex;gap:10px;align-items:center;padding:14px 16px;font-weight:700;font-size:16px}.hs li+li{border-top:1px solid var(--line)}.hs li svg{width:18px;height:18px;color:#E0457B;flex:none}.hs li i{font-style:normal;font-weight:500;color:var(--muted);margin-left:auto;font-size:14px;text-align:right}.hs p a{color:inherit;font-weight:700}.hs p+p{margin-top:8px}.hs p{font-size:14px;line-height:1.5}
+.fdh{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin:18px 0 22px}.fdh .rating{margin:0}.fdlive{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.fdlive i{width:8px;height:8px;border-radius:50%;background:#22C55E;animation:fdp 2s infinite}@keyframes fdp{50%{opacity:.35}}
+.fdc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.fdc button,.fdm{min-height:44px;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}.fdc button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.fd{columns:3;column-gap:14px}.fc{break-inside:avoid;-webkit-column-break-inside:avoid;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:14px;color:var(--text)}.alt .fc{background:var(--bg)}.fc[hidden]{display:none}.fc.new{animation:fdn .5s ease-out}@keyframes fdn{from{opacity:0;transform:translateY(-10px)}}
+.fd.strip{columns:auto;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;align-items:flex-start}.fd.strip .fc{flex:0 0 min(300px,82vw);scroll-snap-align:start;margin:0}.fd.strip .fm img{aspect-ratio:4/5}
+.fm{position:relative;display:block;width:100%;padding:0;border:0;background:var(--bg3);cursor:zoom-in;font:inherit}.fm img{display:block;width:100%;max-height:520px;object-fit:cover}.fm .pl{position:absolute;inset:0;margin:auto;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center}.fm .pl svg{width:24px;height:24px}.fm .nop{display:block;aspect-ratio:4/5;background:linear-gradient(160deg,#2a2a2a,#101010)}
+.fb{position:absolute;top:10px;left:10px;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font-size:12.5px;font-weight:700}.fb.st{background:linear-gradient(90deg,#B4460A,#C2255C)}
+.ft{padding:14px 16px 16px}.ft .s{color:var(--accent);letter-spacing:2px;font-size:15px}.ft p{font-size:15.5px;line-height:1.5;margin:6px 0 10px;overflow-wrap:anywhere;white-space:pre-line}.fw{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);min-width:0}.fw img,.fw .av{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}.fw .av{display:grid;place-items:center;background:var(--bg3);color:var(--text);font-weight:700;font-size:13px}.fw b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fw a{color:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis}.fw time{margin-left:auto;white-space:nowrap}.fv{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:#fff;background:#15803D;border-radius:999px;padding:4px 11px 4px 8px;margin:2px 0 12px}.fv svg{width:15px;height:15px}.fc.vf{border-color:#16A34A;box-shadow:inset 0 3px 0 #16A34A}.fdc button.vf{border-color:#16A34A;display:inline-flex;align-items:center;gap:6px}.fdc button.vf[hidden]{display:none}.fdc button.vf svg{width:16px;height:16px;color:#16A34A}.fdc button.vf[aria-pressed=true]{background:#15803D;border-color:#15803D;color:#fff}.fdc button.vf[aria-pressed=true] svg{color:#fff}
+.fr{margin-top:12px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg3);border-radius:6px;font-size:14px;overflow-wrap:anywhere}.fr b{display:block;font-size:12.5px;margin-bottom:2px}.fdf{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:22px}.fdf p{flex:1 1 280px;font-size:13px;color:var(--muted);line-height:1.5}.fdf p a{color:inherit;text-decoration:underline}
+.lb.fl{width:min(520px,calc(100vw - 32px))}.lb.fl img,.lb.fl video{width:100%;max-height:74vh;object-fit:contain;background:#000;display:block}.lb.fl button{z-index:2}
+@media(max-width:900px){.fd{columns:2}}@media(max-width:600px){.fd{columns:1}.fdc button{padding:9px 14px}}@media(prefers-reduced-motion:reduce){.fdlive i,.fc.new{animation:none}}
 @media(max-width:520px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mc>span{grid-template-columns:minmax(0,1fr);padding:11px 12px}.mc b{font-size:15px}.mc small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.gallery img{aspect-ratio:1;object-fit:cover;border-radius:var(--rs);width:100%}.gallery img:first-child{grid-column:span 2;grid-row:span 2}
 .reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
@@ -285,7 +338,7 @@ function render(d, { canonical, preview, designing }) {
 
   const navBlocks = (Array.isArray(c.blocks) ? c.blocks : []).filter((b) => b && b.title && b.in_nav).slice(0, 2).map((b, i) => ["#" + (b.id || "s" + i), String(b.title).slice(0, 18)]);
   const nav = [Array.isArray(d.offers) && d.offers.length && ["#offers", "Offers"], on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
-    on.gallery && d.gallery.length && ["#gallery", "Photos"], on.reviews && d.reviews.length && ["#reviews", "Reviews"], ...navBlocks, faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
+    on.gallery && d.gallery.length && ["#gallery", "Photos"], d.feed && ["#feed", "Live"], !(d.feed && d.feed.reviews) && on.reviews && d.reviews.length && ["#reviews", "Reviews"], ...navBlocks, faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
 
   const ld = {
     "@context": "https://schema.org",
@@ -342,7 +395,7 @@ ${d.links.order && on.order ? `<div style="margin-top:34px"><a class="btn p" hre
 
   const galleryHtml = on.gallery && d.gallery.length ? `<section id="gallery"><div class="wrap"><span class="eyebrow">Inside</span><h2>Photos</h2><div class="gallery" style="margin-top:28px">${d.gallery.slice(0, 7).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.caption || name)}" loading="lazy">`).join("")}</div></div></section>` : "";
 
-  const reviewsHtml = on.reviews && (d.reviews.length || (v.rating && v.review_count)) ? `<section id="reviews"><div class="wrap"><span class="eyebrow">What people say</span><h2>Reviews</h2>
+  const reviewsHtml = on.reviews && !(d.feed && d.feed.reviews) && (d.reviews.length || (v.rating && v.review_count)) ? `<section id="reviews"><div class="wrap"><span class="eyebrow">What people say</span><h2>Reviews</h2>
 ${v.rating && v.review_count ? `<div class="rating"><b>${Number(v.rating).toFixed(1)}</b><div><div class="st">${stars(v.rating)}</div><small>${Number(v.review_count).toLocaleString("en-CA")} reviews</small></div></div>` : ""}
 ${d.reviews.length ? `<div class="reviews">${d.reviews.map((r) => `<div class="rv"><div class="st">${stars(r.rating)}</div><p>“${esc(r.content)}”</p><small>${esc(r.name)}</small></div>`).join("")}</div>` : ""}</div></section>` : "";
 
@@ -393,7 +446,7 @@ ${(() => {
 ${(() => {
   const aboutHtml = about && tagline ? `<section id="about"><div class="wrap"><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2><p class="sub" style="margin-bottom:0;font-size:18px;max-width:62ch">${esc(about)}</p></div></section>` : "";
   const faqHtml = faq.length ? `<section id="faq"><div class="wrap" style="max-width:820px"><span class="eyebrow">Good to know</span><h2>Questions people ask</h2><div class="faq">${faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></div></section>` : "";
-  const parts = { offers: offersHtml, specials: specialsHtml, about: aboutHtml, blocks: blocksHtml, menu: menuHtml, events: eventsHtml, gallery: galleryHtml, reviews: reviewsHtml, faq: faqHtml, visit: visitHtml };
+  const parts = { offers: offersHtml, specials: specialsHtml, about: aboutHtml, blocks: blocksHtml, menu: menuHtml, events: eventsHtml, gallery: galleryHtml, feed: d.feed ? feedSection(d.feed, v, { slug: s.slug, custom_domain: s.custom_domain, designing: preview }) : "", reviews: reviewsHtml, faq: faqHtml, visit: visitHtml };
   let i = 0;
   return T.order.map((k) => parts[k] || "").filter(Boolean).join("\n").replace(/<section id="/g, () => `<section${i++ % 2 ? ' class="alt"' : ""} id="`);
 })()}
@@ -493,6 +546,24 @@ module.exports = async (req, res) => {
     if (!slug && !ownHost && !host) return notFound(res);
     if (!ANON) { res.statusCode = 500; return res.end("Site renderer is not configured."); }
 
+    const readFeed = async () => {
+      const fr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_feed_public`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` }, body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_preview: preview }) });
+      if (!fr.ok) throw new Error(`site_feed_public ${fr.status}`);
+      const f = await fr.json();
+      return f && Array.isArray(f.items) ? f : null;
+    };
+    // The page asks for this every 25 seconds while someone is looking. Shared at the edge for 10 seconds, so 1 visitor or 1,000 cost the same.
+    if (url.searchParams.get("feed")) {
+      let f;
+      try { f = await readFeed(); } catch (e) { console.error(e); res.statusCode = 502; res.setHeader("Cache-Control", "no-store"); return res.end("{}"); }
+      const vn = f && f.venue_name ? f.venue_name : "us";
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", preview ? "no-store" : "public, s-maxage=10, stale-while-revalidate=20");
+      return res.end(JSON.stringify(f ? { items: f.items.map((i) => ({ k: feedKey(i), h: feedCard(i, vn) })) } : { off: true, items: [] }));
+    }
+    const feedP = page ? null : readFeed().catch((e) => { console.error(e); return null; });
+
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_public`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` },
@@ -510,6 +581,7 @@ module.exports = async (req, res) => {
       data.offers = orr.ok ? (await orr.json()) || [] : [];
     } catch { data.offers = []; }
     data.offers = Array.isArray(data.offers) ? data.offers : [];
+    data.feed = feedP ? await feedP : null;
     if (page) {
       const pr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_page_public`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
         body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_page: page, p_preview: preview }) });
