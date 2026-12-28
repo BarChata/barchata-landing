@@ -56,6 +56,17 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:700;margin-bottom:12px}
 .card p{color:var(--text-2);font-size:15px}
 .num{font-size:34px;font-weight:700;color:var(--orange);line-height:1;margin-bottom:10px}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.cities{display:flex;flex-wrap:wrap;gap:10px}
+.city{display:inline-flex;align-items:baseline;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:10px 16px;font-size:14.5px;transition:border-color .15s,transform .15s}
+.city b{font-weight:700}.city span{color:var(--text-3);font-size:13px}
+.city:hover{border-color:var(--orange);transform:translateY(-1px)}
+/* No orphan cards: a row count that divides the card count at every width. */
+.grid[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid[data-n="3"],.steps[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid[data-n="4"],.steps[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid[data-n="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1000px){.grid[data-n="4"],.steps[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.grid[data-n="2"],.grid[data-n="3"],.grid[data-n="4"],.grid[data-n="6"],.steps[data-n="3"],.steps[data-n="4"]{grid-template-columns:1fr}}
 .step{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;position:relative}
 .step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--orange-soft);color:var(--orange);font-weight:700;margin-bottom:12px}
 table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;font-size:15px}
@@ -67,9 +78,21 @@ td.y{color:var(--good);font-weight:700}td.n{color:var(--text-3)}
 .faq details{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:10px}
 .faq summary{font-weight:600;cursor:pointer;font-size:16px}
 .faq p{color:var(--text-2);margin-top:8px;font-size:15px}
-.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-.price .card b{font-size:28px;display:block;margin:6px 0 2px}
+.free{display:grid;grid-template-columns:auto 1fr auto;gap:10px 28px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px 24px;margin-bottom:14px}
+.free .fl{display:flex;align-items:baseline;gap:10px;white-space:nowrap}.free .fl small{color:var(--text-3);font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}.free .fl b{font-size:26px}
+.free p{color:var(--text-2);font-size:15px;margin:0}
+.free .btn{padding:10px 16px;font-size:14px;white-space:nowrap}
+.price{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.price .card{display:flex;flex-direction:column;position:relative}
+.price .card b{font-size:26px;display:block;margin:6px 0 4px;white-space:nowrap;letter-spacing:-.02em}
+.price .card b small{font-size:15px;color:var(--text-3);font-weight:600}
+.price .card p{flex:1;margin-bottom:16px}
+.price .card .btn{padding:10px 14px;font-size:14px;width:100%}
+.price .card.hot{border-color:var(--orange)}
+.price .card.hot .pop{position:absolute;top:-11px;left:20px;background:var(--orange);color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px}
 .price small{color:var(--text-3)}
+@media(max-width:900px){.price{grid-template-columns:repeat(2,minmax(0,1fr))}.free{grid-template-columns:1fr auto}.free p{grid-column:1 / -1}}
+@media(max-width:560px){.price{grid-template-columns:1fr}.free{grid-template-columns:1fr}.free .btn{width:100%}}
 .cta{background:var(--text);color:var(--bg);border-radius:24px;padding:48px 32px;text-align:center}
 [data-theme="dark"] .cta{background:var(--surface);color:var(--text);border:1px solid var(--border)}
 .cta h2{margin-bottom:10px}.cta p{opacity:.8;margin-bottom:24px}
@@ -97,11 +120,11 @@ FOOTER_LINKS = [("/pos", "POS"), ("/phone", "Business phone"), ("/bartv", "BarTV
                 ("/vs/toast", "vs Toast"), ("/vs/square", "vs Square"), ("/vs/owner", "vs Owner"), ("/vs/lightspeed", "vs Lightspeed"),
                 ("/founders", "Founders"), (GRADE, "Grade my business"), ("/support", "Support"), ("/privacy", "Privacy"), ("/terms", "Terms")]
 
-PLANS = [("Freemium", "$0", "Free listing, Hearts on the bill, Register app. Optional one-time $100 for 5,000 Hearts to launch your program."),
-         ("Starter", "$150<small>/mo</small>", "2,500 Hearts a month, campaigns, bookings, gift cards. $150 setup."),
-         ("Pro", "$300<small>/mo</small>", "5,000 Hearts, BarChata Line included, AI Command Center. $200 setup."),
-         ("Elite", "$500<small>/mo</small>", "7,500 Hearts, Line Pro, BarTV screens included. $250 setup."),
-         ("Enterprise", "From $1,000<small>/mo</small>", "Every add-on, multi-location, custom terms.")]
+FREE_PLAN = ("Freemium", "$0", "Free listing, Hearts on the bill and the Register app. Optional one-time $100 for 5,000 Hearts to launch your program on day one.")
+PLANS = [("Starter", "$150<small>/mo</small>", "2,500 Hearts a month, campaigns, bookings, gift cards. $150 setup.", False),
+         ("Pro", "$300<small>/mo</small>", "5,000 Hearts, BarChata Line included, AI Command Center. $200 setup.", True),
+         ("Elite", "$500<small>/mo</small>", "7,500 Hearts, Line Pro, BarTV screens included. $250 setup.", False),
+         ("Enterprise", "From $1,000<small>/mo</small>", "Every add-on, multi-location, custom terms.", False)]
 
 
 def theme_js():
@@ -178,8 +201,9 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
   <p class="note">No contract. No credit card to start. Built in Canada — serving Canada, the US and Latin America — for every business that runs on repeat customers.</p>
 </div>{vis_html}</div></header>
 {body}
-<section><div class="wrap"><h2>Plans</h2><p class="sub">Priced per location. Annual billing takes 15% off. Setup fees can be waived by your BarChata rep.</p>
-<div class="price">{''.join(f'<div class="card"><small>{n}</small><b>{p}</b><p>{d}</p></div>' for n, p, d in PLANS)}</div>
+<section><div class="wrap"><h2>Plans</h2><p class="sub" style="margin-bottom:24px">Priced per location. Annual billing takes 15% off. Setup fees can be waived by your BarChata rep.</p>
+<div class="free"><div class="fl"><small>{FREE_PLAN[0]}</small><b>{FREE_PLAN[1]}</b></div><p>{FREE_PLAN[2]}</p><a class="btn btn-primary" href="{SIGNUP}">Start free</a></div>
+<div class="price">{''.join(f'<div class="card{" hot" if hot else ""}">{"<span class=pop>Most popular</span>" if hot else ""}<small>{n}</small><b>{p}</b><p>{d}</p><a class="btn {"btn-primary" if hot else "btn-ghost"}" href="{"mailto:hello@barchata.com?subject=Enterprise%20pricing" if n == "Enterprise" else SIGNUP}">{"Talk to us" if n == "Enterprise" else "Start free"}</a></div>' for n, p, d, hot in PLANS)}</div>
 <p class="disc">Founding Venues: the first 100 businesses get every add-on for $250/mo. <a href="/founders" style="color:var(--orange)">See the Founders offer →</a></p></div></section>
 <section class="alt"><div class="wrap"><h2>Questions</h2><div class="faq">{faq_html}</div></div></section>
 <section><div class="wrap"><div class="cta"><h2>See what customers see when they search for you</h2><p>Free 30-second scan of your Google listing, your website and the businesses around you — with what fixes it.</p><a class="btn btn-primary" href="{GRADE}">Grade my business</a></div></div></section>
@@ -189,11 +213,11 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
 
 
 def cards(items):
-    return '<div class="grid">' + "".join(f'<div class="card">{"<div class=num>" + n + "</div>" if n else ""}<h3>{h}</h3><p>{p}</p></div>' for n, h, p in items) + "</div>"
+    return f'<div class="grid" data-n="{len(items)}">' + "".join(f'<div class="card">{"<div class=num>" + n + "</div>" if n else ""}<h3>{h}</h3><p>{p}</p></div>' for n, h, p in items) + "</div>"
 
 
 def steps(items):
-    return '<div class="steps">' + "".join(f'<div class="step"><h3>{h}</h3><p>{p}</p></div>' for h, p in items) + "</div>"
+    return f'<div class="steps" data-n="{len(items)}">' + "".join(f'<div class="step"><h3>{h}</h3><p>{p}</p></div>' for h, p in items) + "</div>"
 
 
 def sec(h, sub, inner, alt=False):
@@ -470,8 +494,8 @@ def country_page(cc):
     country, slug, cur, support_line, price_line = COUNTRIES[cc]
     rows = [c for c in CITIES if c[3] == cc]
     total = sum(c[4] for c in rows)
-    links = "".join(f'<a class="card" href="{s}" style="display:block"><h3>{nm}</h3><p>{n:,}+ places listed · {rg}</p></a>' for s, nm, rg, _, n, *_ in rows)
-    body = sec(f"BarChata across {country}", f"{total:,}+ bars, restaurants, cafés and shops listed in these {len(rows)} cities alone — and every other town in {country} can claim a free listing today.", f'<div class="grid">{links}</div>') + \
+    links = "".join(f'<a class="city" href="{s}"><b>{nm}</b><span>{n:,}+ places · {rg}</span></a>' for s, nm, rg, _, n, *_ in rows)
+    body = sec(f"BarChata across {country}", f"{total:,}+ bars, restaurants, cafés and shops listed in these {len(rows)} cities alone — and every other town in {country} can claim a free listing today.", f'<div class="cities">{links}</div>') + \
            sec("The same platform everywhere", support_line, steps([
                ("Register (POS)", "Point of sale with loyalty Hearts on every bill, on the tablets you already own."),
                ("BarChata Line", "A local business number with ring lists, missed-call text-back and an AI assistant."),
