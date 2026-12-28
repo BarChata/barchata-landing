@@ -1970,7 +1970,7 @@
       '<p class="err" id="wjErr"></p>' +
       '<button type="submit" class="btn" id="wjGo">Join the waitlist</button>' +
       '</form>' +
-      '<p class="legal">We only use your number or email for updates about this visit. Message rates may apply.</p>' +
+      '<p class="legal">By joining with your mobile number, you agree to get texts from BarChata about this visit to ' + esc(v.name || 'this business') + ' (usually up to 4). Message and data rates may apply. Reply STOP to stop, HELP for help. We only use your number or email for this visit. <a href="/terms#texts" target="_blank" rel="noopener">Terms</a> · <a href="/privacy#texts" target="_blank" rel="noopener">Privacy</a></p>' +
       '<div class="gap"></div>' + waitPlace(v));
     const $q = document.getElementById('wjQuote');
     const paint = () => {
