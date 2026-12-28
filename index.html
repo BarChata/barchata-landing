@@ -1605,6 +1605,8 @@ calc();
 .cf-agree input{margin-top:3px;width:16px;height:16px;flex:none;accent-color:var(--orange)}
 .cf-agree a{color:var(--orange)}
 .cf-agree.bad{color:#e5484d}
+.cf-texts{grid-column:1/-1;margin:0;font-size:12.5px}
+.cf-texts b{color:var(--text)}
 @media (max-width:560px){.cf-grid{grid-template-columns:1fr}}
 </style>
 <div class="cf-ov" id="cf-ov" role="dialog" aria-modal="true" aria-labelledby="cf-h">
@@ -1637,6 +1639,7 @@ calc();
             <option value="11+">11 or more</option>
             <option value="not-yet">Not open yet</option>
           </select></div>
+        <label class="cf-agree full cf-texts" for="cf-texts"><input type="checkbox" id="cf-texts" name="texts"><span><b>Text me back about my question</b> (optional). I agree to get texts from BarChata about this request. Message frequency varies. Message and data rates may apply. Reply STOP to stop, HELP for help. <a href="https://www.barchata.com/terms#texts" target="_blank" rel="noopener">Terms</a> and <a href="https://www.barchata.com/privacy#texts" target="_blank" rel="noopener">Privacy</a></span></label>
         <div class="cf-f full"><label for="cf-msg">Message</label><textarea id="cf-msg" name="message" maxlength="3000" placeholder="How can we help?" required></textarea></div>
       </div>
       <div class="cf-hp" aria-hidden="true"><label for="cf-website">Website</label><input id="cf-website" name="website" tabindex="-1" autocomplete="off"></div>
@@ -1695,6 +1698,7 @@ calc();
   var q=new URLSearchParams(m[1]||'');
   open(addr,q.get('subject')||a.getAttribute('data-subject'));
  },true);
+ if(location.hash==='#talk-to-us')open('hello@barchata.com','');
  document.getElementById('cf-cancel').onclick=close;
  document.getElementById('cf-ok').onclick=close;
  ov.addEventListener('click',function(e){if(e.target===ov)close()});
@@ -1718,13 +1722,15 @@ calc();
   if(name.length<2)return bad('cf-name','Please add your full name.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return bad('cf-email','Please enter your email address (like you@yourbusiness.com) so we can reply.');
   if(msg.length<10)return bad('cf-msg','Please tell us a little more (at least 10 characters).');
+  var texts=document.getElementById('cf-texts').checked;
+  if(texts&&v('cf-phone').replace(/\D/g,'').length<10)return bad('cf-phone','Please add your mobile number so we can text you, or untick the text box.');
   var agreeRow=document.getElementById('cf-agree-row');agreeRow.classList.remove('bad');
   if(!document.getElementById('cf-agree').checked){agreeRow.classList.add('bad');showErr('Please tick the box to agree to our Terms and Privacy Policy.');return}
   send.disabled=true;send.textContent='Sending...';
   fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
    name:name,email:email,company:v('cf-company'),phone:v('cf-phone'),topic:v('cf-topic'),venues:v('cf-venues'),
-   message:msg,website:document.getElementById('cf-website').value,elapsed_ms:Date.now()-opened,page:location.href,
-   agree:true,terms_version:'2026-10-18',consent_text:'I agree to the BarChata Terms of Service and Privacy Policy, including how BarChata keeps the messages and files I send.'
+   message:msg+(texts?'\n\n[OK to text: yes]':''),website:document.getElementById('cf-website').value,elapsed_ms:Date.now()-opened,page:location.href,
+   agree:true,terms_version:'2026-10-18',consent_text:'I agree to the BarChata Terms of Service and Privacy Policy, including how BarChata keeps the messages and files I send.'+(texts?' Texts box ticked: "Text me back about my question (optional). I agree to get texts from BarChata about this request. Message frequency varies. Message and data rates may apply. Reply STOP to stop, HELP for help."':'')
   })}).then(function(r){return r.json().catch(function(){return {}})}).then(function(d){
    if(d&&d.ok){
     form.reset();form.style.display='none';done.style.display='block';
