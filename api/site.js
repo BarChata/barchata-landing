@@ -1,5 +1,5 @@
 // BarChata Sites — renders a venue's website from what it keeps in Biz.
-// Routes (vercel.json): barchata.com/site/<slug> and <slug>.barchata.com → this function. Custom domains in v2.
+// Routes: barchata.com/site/<slug> (vercel.json), <slug>.barchata.com and a venue's own domain (middleware.js) → this function.
 // Data: one call to the site_public RPC (published sites only, or a draft with its preview token).
 // Output: static HTML, cached at the edge for a minute, so a venue's hours or menu change shows within a minute.
 const fs = require("fs");
@@ -274,7 +274,8 @@ module.exports = async (req, res) => {
     const url = new URL(req.url, "https://barchata.com");
     const slug = (url.searchParams.get("slug") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40) || null;
     const preview = url.searchParams.get("preview") || null;
-    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase().split(":")[0];
+    // Dec 28, 2026: middleware.js passes ?host= for a venue's own domain; the headers are the fallback.
+    const host = (url.searchParams.get("host") || String(req.headers["x-forwarded-host"] || req.headers.host || "")).toLowerCase().split(":")[0].replace(/[^a-z0-9.-]/g, "");
     const ownHost = /(^|\.)barchata\.com$/.test(host) && !/^(www\.)?barchata\.com$/.test(host) ? host : null;
     if (!slug && !ownHost && !host) return notFound(res);
     if (!ANON) { res.statusCode = 500; return res.end("Site renderer is not configured."); }
