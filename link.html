@@ -147,7 +147,8 @@ main.w{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:30px;padding-bot
   var ref    = (params.get('ref') || '').replace(/^@/, '');
   // ours, not the app's: which business website sent them, and light or dark
   var from = (params.get('site') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
-  params.delete('site'); params.delete('look');
+  var tv = params.get('see') === 'bartv';
+  params.delete('site'); params.delete('look'); params.delete('see');
   var query = params.toString() ? '?' + params.toString() : '';
   var $ = function (id) { return document.getElementById(id); };
   function steps(list) {
@@ -224,7 +225,11 @@ main.w{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:30px;padding-bot
     kind.hidden = true; $('name').textContent = v.name; $('biz').hidden = false;
     var l = $('logo'); l.textContent = v.logo_url && /^https:\/\//.test(v.logo_url) ? '' : v.name.charAt(0).toUpperCase();
     if (!l.textContent) l.style.backgroundImage = 'url(' + JSON.stringify(v.logo_url) + ')';
-    if (share) {
+    if (tv) {
+      title.textContent = 'Watch ' + v.name + ' on BarTV';
+      sub.textContent = 'Live shows, games and their screens, in the BarChata app. If nothing is on yet, check back when they are open.';
+      steps([['Open the app', 'Free for iPhone and Android.'], ['Find ' + v.name, 'BarTV is on their page.'], ['Press play', 'Check in there to join the games.']]);
+    } else if (share) {
       title.textContent = 'Share your visit to ' + v.name;
       sub.textContent = 'Post a photo, story or review in the BarChata app and tag ' + v.name + '. It can show up on their website.';
       steps([['Open the app', 'Free for iPhone and Android.'], ['Check in there', 'Find ' + v.name + ' and tag it.'], ['Post it', 'A photo, a story or a review.']]);
