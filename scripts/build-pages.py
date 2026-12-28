@@ -116,9 +116,11 @@ VISUALS = {
 }
 PRODUCT_VISUAL = {"/pos": "pos", "/phone": "phone", "/bartv": "bartv", "/loyalty": "loyalty", "/online-ordering": "ordering", "/gift-cards": "gift"}
 
-FOOTER_LINKS = [("/pos", "POS"), ("/phone", "Business phone"), ("/bartv", "BarTV"), ("/loyalty", "Loyalty"), ("/online-ordering", "Online ordering"), ("/gift-cards", "Gift cards"),
-                ("/vs/toast", "vs Toast"), ("/vs/square", "vs Square"), ("/vs/owner", "vs Owner"), ("/vs/lightspeed", "vs Lightspeed"),
-                ("/founders", "Founders"), (GRADE, "Grade my business"), ("/support", "Support"), ("/privacy", "Privacy"), ("/terms", "Terms")]
+FOOTER_LINKS = [("/pos", "BarChata POS"), ("/phone", "BarChata Line"), ("/bartv", "BarTV"), ("/loyalty", "Hearts Loyalty"), ("/online-ordering", "BarGrub Ordering"), ("/gift-cards", "Gift Cards"),
+                ("/vs/toast", "Compare vs Toast"), ("/vs/square", "Compare vs Square"), ("/vs/owner", "Compare vs Owner"), ("/vs/lightspeed", "Compare vs Lightspeed"),
+                ("/canada", "Canada"), ("/usa", "United States"), ("/mexico", "Mexico"),
+                ("/about", "About BarChata"), ("/founders", "Founder's Offer"), (GRADE, "Business Scan"), ("/support", "Support"), ("mailto:hello@barchata.com", "Contact Us"), ("https://partners.barchata.com", "Become a Partner"),
+                ("/privacy", "Privacy"), ("/terms", "Terms"), ("/child-safety", "Child Safety"), ("/delete-account", "Delete Account")]
 
 FREE_PLAN = ("Freemium", "$0", "Free listing, Hearts on the bill and the Register app. Optional one-time $100 for 5,000 Hearts to launch your program on day one.")
 PLANS = [("Starter", "$150<small>/mo</small>", "2,500 Hearts a month, campaigns, bookings, gift cards. $150 setup.", False),
@@ -139,7 +141,7 @@ document.addEventListener('DOMContentLoaded',function(){updI(document.documentEl
 ORG = {"@type": "Organization", "@id": "https://www.barchata.com/#org", "name": "BarChata", "legalName": "BarChata Corp.",
        "alternateName": ["BarChata Corp", "BarChata Biz", "BarChata Social"], "url": "https://www.barchata.com/",
        "logo": {"@type": "ImageObject", "url": "https://www.barchata.com/icon-512.png", "width": 512, "height": 512},
-       "description": "BarChata is a Canadian software company headquartered in Toronto, serving Canada, the United States and Latin America. BarChata Biz gives bars, restaurants, cafés, salons, gyms and shops a point of sale, a loyalty program (Hearts), a business phone with an AI assistant, BarTV screens, online ordering and gift cards in one dashboard; BarChata Social is the free consumer app where people discover places, check in and earn Hearts.",
+       "description": "BarChata is a Canadian software company headquartered in Toronto, serving Canada, the United States, Mexico and Latin America. BarChata Biz gives bars, restaurants, cafés, salons, gyms and shops a point of sale, a loyalty program (Hearts), a business phone with an AI assistant, BarTV screens, online ordering and gift cards in one dashboard; BarChata Social is the free consumer app where people discover places, check in and earn Hearts.",
        "foundingDate": "2025", "foundingLocation": {"@type": "Place", "name": "Toronto, Ontario, Canada"},
        "address": {"@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA"},
        "areaServed": ["CA", "US", "MX", "BR"], "knowsAbout": ["point of sale", "restaurant POS", "bar POS", "customer loyalty programs", "business phone systems", "AI phone answering", "digital signage for bars", "online ordering", "gift cards"],
@@ -198,7 +200,7 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
   <h1>{h1}</h1>
   <p class="lead">{lead}</p>
   <div class="btns"><a class="btn btn-primary" href="{SIGNUP}">{cta_label}</a><a class="btn btn-ghost" href="{GRADE}">Grade my business — free report</a></div>
-  <p class="note">No contract. No credit card to start. Built in Canada — serving Canada, the US and Latin America — for every business that runs on repeat customers.</p>
+  <p class="note">No contract. No credit card to start. Built in Canada — serving Canada, US, Mexico and Latin America — for every business that runs on repeat customers.</p>
 </div>{vis_html}</div></header>
 {body}
 <section><div class="wrap"><h2>Plans</h2><p class="sub" style="margin-bottom:24px">Priced per location. Annual billing takes 15% off. Setup fees can be waived by your BarChata rep.</p>
@@ -207,7 +209,7 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
 <p class="disc">Founding Venues: the first 100 businesses get every add-on for $250/mo. <a href="/founders" style="color:var(--orange)">See the Founders offer →</a></p></div></section>
 <section class="alt"><div class="wrap"><h2>Questions</h2><div class="faq">{faq_html}</div></div></section>
 <section><div class="wrap"><div class="cta"><h2>See what customers see when they search for you</h2><p>Free 30-second scan of your Google listing, your website and the businesses around you — with what fixes it.</p><a class="btn btn-primary" href="{GRADE}">Grade my business</a></div></div></section>
-<footer><div class="wrap"><div class="f-links">{footer}</div><div style="margin-bottom:8px"><a href="tel:+14375254646">+1 437-525-4646</a> · <a href="mailto:hello@barchata.com">hello@barchata.com</a> · Mon–Fri 9:00 am–6:00 pm ET · Toronto, Ontario, Canada</div><div>© BarChata Corp · Canada · US · Latin America · The register, the phone, the TVs and the loyalty program, in one place.</div></div></footer>
+<footer><div class="wrap"><div class="f-links">{footer}</div><div style="margin-bottom:8px"><a href="tel:+14375254646">+1 437-525-4646</a> · <a href="mailto:hello@barchata.com">hello@barchata.com</a> · Mon–Fri 9:00 am–6:00 pm ET · Toronto, Ontario, Canada · Serving Canada, US, Mexico and Latin America</div><div>© BarChata Corp · The register, the phone, the TVs and the loyalty program, in one place.</div></div></footer>
 </body></html>
 """
 

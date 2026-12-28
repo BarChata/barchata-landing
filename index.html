@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BarChata — POS, loyalty and your phone, in one. Know your regulars.</title>
 <meta name="google-site-verification" content="Yor0CQSAfbbuP4Un2xgDPG76pOb-12K0vkZwyLZRoys">
-<meta name="description" content="BarChata is the point-of-sale and loyalty platform for bars, restaurants, cafés, salons, gyms and shops: a register that earns Hearts on every bill, a business phone that is always answered, BarTV on your screens and a free listing. Built in Canada for Canada, the US and Latin America. No contract.">
+<meta name="description" content="BarChata is the point-of-sale and loyalty platform for bars, restaurants, cafés, salons, gyms and shops: a register that earns Hearts on every bill, a business phone that is always answered, BarTV on your screens and a free listing. Built in Canada for Canada, US, Mexico and Latin America. No contract.">
 <link rel="canonical" href="https://www.barchata.com/">
 <meta property="og:title" content="BarChata — POS, loyalty and your phone, in one.">
 <meta property="og:description" content="The register that pays your guests back, a phone that is always answered, BarTV and a free listing. For every business that runs on repeat customers.">
@@ -651,6 +651,37 @@ footer{background:var(--panel);border-top:1px solid var(--panel-border);padding:
 html:not([data-theme="dark"]) .cust-alt{color:var(--text-2)}
 @media(max-width:600px){.launch-sub{display:none}.launch-inner{font-size:13px;gap:8px;padding:9px 1rem}.cust-dl .asb{width:100%;justify-content:center}}
 
+
+/* ═══ BUSINESS SCAN ═══ */
+#scan h2{font-size:clamp(30px,4vw,46px);margin-bottom:1rem}
+#scan .scan-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center}
+.scan-form{display:flex;gap:10px;margin:22px 0 10px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:8px;box-shadow:0 20px 50px rgba(0,0,0,.12)}
+.scan-form input{flex:1;min-width:0;background:transparent;border:0;outline:0;font:inherit;font-size:16px;color:var(--text);padding:10px 12px}
+.scan-form input::placeholder{color:var(--text-3)}
+.scan-form .btn{white-space:nowrap}
+.scan-fine{font-size:13.5px;color:var(--text-3);margin:0 0 22px}
+.scan-pts{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.scan-pts li{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--text-2)}
+.scan-pts b{color:var(--text);display:block;font-size:15.5px}
+.scan-pts i{flex:none;width:30px;height:30px;border-radius:9px;background:var(--orange-soft,rgba(242,125,38,.12));color:var(--orange);display:grid;place-items:center;font-style:normal;margin-top:2px}
+.scan-pts i svg{width:16px;height:16px}
+.scan-card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:24px;box-shadow:0 30px 70px rgba(0,0,0,.14)}
+.scan-top{display:flex;align-items:center;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.ring{--p:70;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--orange) calc(var(--p)*1%),var(--border) 0);display:grid;place-items:center;flex:none}
+.ring b{width:74px;height:74px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:26px;letter-spacing:-.03em}
+.ring b small{font-size:11px;color:var(--text-3);margin-left:2px;font-weight:600}
+.scan-top h4{font-size:18px;margin:0 0 4px}.scan-top p{font-size:13.5px;color:var(--text-3);margin:0}
+.scan-bars{display:grid;gap:12px;padding:18px 0;border-bottom:1px solid var(--border)}
+.scan-bars div{display:grid;grid-template-columns:92px 1fr 48px;align-items:center;gap:12px;font-size:13.5px;color:var(--text-2)}
+.scan-bars span{height:8px;border-radius:999px;background:var(--border);overflow:hidden;display:block}
+.scan-bars span i{display:block;height:100%;border-radius:999px;background:var(--orange)}
+.scan-bars em{font-style:normal;text-align:right;font-weight:700;color:var(--text)}
+.scan-fix{display:flex;align-items:center;gap:12px;padding-top:16px;font-size:14px;color:var(--text-2)}
+.scan-fix .pill{flex:none;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#B91C1C;background:rgba(239,68,68,.12);border-radius:999px;padding:4px 9px}
+[data-theme="dark"] .scan-fix .pill{color:#FCA5A5}
+.scan-fix b{color:var(--text)}
+@media(max-width:900px){#scan .scan-grid{grid-template-columns:1fr;gap:28px}}
+@media(max-width:560px){.scan-form{flex-direction:column}.scan-form .btn{width:100%}}
 /* ═══ STORE BADGES ═══ */
 .stores{display:flex;gap:8px;margin-top:1.5rem;flex-wrap:wrap}
 .stores a{display:inline-flex;border-radius:9px;line-height:0;transition:transform .15s,opacity .15s}
@@ -724,7 +755,7 @@ section{padding:4.5rem 0}
       <p class="lead">Most customers visit once and you never hear from them again. BarChata turns every visit into a customer you can recognise, reward and invite back — without a new card, app or system for your staff to learn.</p>
       <div class="hero-btns">
         <a class="btn btn-primary" href="#claim">Claim your business — free</a>
-        <a class="btn btn-ghost" href="https://biz.barchata.com/grade">Grade my business — free report</a>
+        <a class="btn btn-ghost" href="#scan">Grade my business — free report</a>
       </div>
       <p class="hero-grade" style="margin:10px 0 0;font-size:14px;opacity:.75">30-second scan of your Google listing, website and the businesses around you. See what's costing you customers and what fixes it.</p>
       <div class="hero-note">
@@ -904,6 +935,34 @@ section{padding:4.5rem 0}
   </div>
 </section>
 
+<section id="scan">
+  <div class="wrap scan-grid">
+    <div class="rv">
+      <span class="eyebrow">Free · 30 seconds · no sign-up</span>
+      <h2>See what customers see when they search for you.</h2>
+      <p class="lead">Type your business name and city. We grade your Google listing, your website and the businesses around you — and show exactly what's costing you customers.</p>
+      <form class="scan-form" action="https://biz.barchata.com/grade" method="get">
+        <input type="text" name="q" placeholder="Business name and city" required autocomplete="organization" aria-label="Business name and city">
+        <button class="btn btn-primary" type="submit">Grade my business</button>
+      </form>
+      <p class="scan-fine">Score out of 100 · the fixes ranked by what they're worth · nothing to install.</p>
+      <ul class="scan-pts">
+        <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i><div><b>How's my Google?</b>Listing, hours, photos, reviews, the words people actually search.</div></li>
+        <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg></i><div><b>What's broken on my site?</b>Speed on a phone, hours, prices, a way to book or order.</div></li>
+        <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></i><div><b>Who's beating me, and how?</b>The nearest businesses like yours, ranked the way customers rank them.</div></li>
+      </ul>
+    </div>
+    <div class="scan-card rv" aria-hidden="true">
+      <div class="scan-top"><div class="ring" style="--p:62"><b>62<small>/100</small></b></div><div><h4>Sample report · Queen St W, Toronto</h4><p>Scanned in 28 seconds · 12 nearby businesses compared</p></div></div>
+      <div class="scan-bars">
+        <div>Google listing<span><i style="width:70%"></i></span><em>28/40</em></div>
+        <div>Website<span><i style="width:55%"></i></span><em>22/40</em></div>
+        <div>Nearby ranking<span><i style="width:60%"></i></span><em>12/20</em></div>
+      </div>
+      <div class="scan-fix"><span class="pill">Fix first</span><span><b>Hours missing on Google</b> — the #1 reason searchers tap the next result.</span></div>
+    </div>
+  </div>
+</section>
 <section id="products">
   <div class="wrap">
     <div class="sec-head">
@@ -1168,7 +1227,7 @@ section{padding:4.5rem 0}
         <a href="mailto:hello@barchata.com" style="color:#fff">hello@barchata.com</a><br>
         Mon–Fri 9:00 am–6:00 pm ET<br>
         Toronto, Ontario, Canada<br>
-        Serving Canada, the US and Latin America
+        Serving Canada, US, Mexico and Latin America
       </p>
       <div class="f-social">
         <a href="https://instagram.com/barchataapp" aria-label="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/></svg></a>
@@ -1186,9 +1245,9 @@ section{padding:4.5rem 0}
       <a href="/pos">BarChata POS</a>
       <a href="/phone">BarChata Line</a>
       <a href="/bartv">BarTV</a>
-      <a href="/loyalty">Hearts loyalty</a>
-      <a href="/online-ordering">BarGrub ordering</a>
-      <a href="/gift-cards">Gift cards</a>
+      <a href="/loyalty">Hearts Loyalty</a>
+      <a href="/online-ordering">BarGrub Ordering</a>
+      <a href="/gift-cards">Gift Cards</a>
       <a href="https://biz.barchata.com/venue/barstock">BarStock AI</a>
       <a href="/vs/toast">Compare vs Toast</a>
       <a href="/vs/square">Compare vs Square</a>
@@ -1203,6 +1262,7 @@ section{padding:4.5rem 0}
       <a href="/montreal">Montréal</a>
       <a href="/miami">Miami</a>
       <a href="/new-york">New York</a>
+      <a href="/los-angeles">Los Angeles</a>
     </div>
     <div class="f-col">
       <h4>Platform</h4>
@@ -1218,9 +1278,9 @@ section{padding:4.5rem 0}
       <h4>Company</h4>
       <a href="/about">About BarChata</a>
       <a href="/support">Support</a>
-      <a href="mailto:hello@barchata.com">Contact us</a>
-      <a href="https://partners.barchata.com">Become a partner</a>
-      <a href="/founders">Founders offer</a>
+      <a href="mailto:hello@barchata.com">Contact Us</a>
+      <a href="https://partners.barchata.com">Become a Partner</a>
+      <a href="/founders">Founder's Offer</a>
       <a href="/community">Community</a>
     </div>
     <div class="f-col">
@@ -1228,8 +1288,8 @@ section{padding:4.5rem 0}
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <a href="/community">Guidelines</a>
-      <a href="/child-safety">Child safety</a>
-      <a href="/delete-account">Delete account</a>
+      <a href="/child-safety">Child Safety</a>
+      <a href="/delete-account">Delete Account</a>
     </div>
   </div>
   <div class="f-bottom">
