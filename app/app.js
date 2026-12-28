@@ -1963,14 +1963,16 @@
       '<div class="field"><label>How many people?</label><div class="wait-sizes" id="wjSizes">' +
         sizes.map((n) => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') +
         (maxP > 12 ? '<button type="button" data-more="1">13+</button>' : '') + '</div></div>' +
-      '<div class="field" id="wjPhoneF"><label for="wjPhone">Mobile number</label><input id="wjPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="416 555 0199"><span class="muted">We text you when your table is ready. Canada or US numbers.</span></div>' +
+      '<div class="field" id="wjPhoneF"><label for="wjPhone">Mobile number</label><input id="wjPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="416 555 0199"><span class="muted">Canada or US numbers.</span>' +
+      '<label class="check wait-texts"><input type="checkbox" id="wjTexts"><span><b>Text me when my table is ready</b> (optional). I agree to get texts from BarChata about this visit to ' + esc(v.name || 'this business') + ', usually up to 4. Message and data rates may apply. Reply STOP to stop, HELP for help. <a href="/terms#texts" target="_blank" rel="noopener">Terms</a> · <a href="/privacy#texts" target="_blank" rel="noopener">Privacy</a></span></label>' +
+      '<span class="muted" id="wjNoTexts">Without texts, keep your spot page open. It tells you when your table is ready.</span></div>' +
       '<div class="field" id="wjEmailF" style="display:none"><label for="wjEmail">Email</label><input id="wjEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@email.com"></div>' +
       '<button type="button" class="linkbtn" id="wjSwap">No mobile? Use email instead</button>' +
       '<div class="field"><label for="wjNote">Anything we should know? <span class="muted">(optional)</span></label><input id="wjNote" maxlength="200" placeholder="High chair, wheelchair, celebrating…"></div>' +
       '<p class="err" id="wjErr"></p>' +
       '<button type="submit" class="btn" id="wjGo">Join the waitlist</button>' +
       '</form>' +
-      '<p class="legal">By joining with your mobile number, you agree to get texts from BarChata about this visit to ' + esc(v.name || 'this business') + ' (usually up to 4). Message and data rates may apply. Reply STOP to stop, HELP for help. We only use your number or email for this visit. <a href="/terms#texts" target="_blank" rel="noopener">Terms</a> · <a href="/privacy#texts" target="_blank" rel="noopener">Privacy</a></p>' +
+      '<p class="legal">We only use your number or email for updates about this visit.</p>' +
       '<div class="gap"></div>' + waitPlace(v));
     const $q = document.getElementById('wjQuote');
     const paint = () => {
@@ -1984,6 +1986,7 @@
       else size = Number(b.dataset.n);
       paint();
     };
+    document.getElementById('wjTexts').onchange = (e) => { document.getElementById('wjNoTexts').style.display = e.target.checked ? 'none' : ''; };
     document.getElementById('wjSwap').onclick = () => {
       useEmail = !useEmail;
       document.getElementById('wjPhoneF').style.display = useEmail ? 'none' : '';
@@ -2000,9 +2003,9 @@
       const email = useEmail ? document.getElementById('wjEmail').value.trim() : '';
       const note = document.getElementById('wjNote').value.trim();
       if (!name) { $err.textContent = 'Add your name'; return; }
-      if (!phone && !email) { $err.textContent = useEmail ? 'Add your email' : 'Add your mobile number so we can text you'; return; }
+      if (!phone && !email) { $err.textContent = useEmail ? 'Add your email' : 'Add your mobile number'; return; }
       const btn = document.getElementById('wjGo'); btn.disabled = true; btn.textContent = 'Joining…';
-      const { data: r, error: e2 } = await sb.rpc('wait_join', { p_code: code, p_name: name, p_size: size, p_phone: phone || null, p_email: email || null, p_note: note || null, p_texts: true });
+      const { data: r, error: e2 } = await sb.rpc('wait_join', { p_code: code, p_name: name, p_size: size, p_phone: phone || null, p_email: email || null, p_note: note || null, p_texts: useEmail || document.getElementById('wjTexts').checked });
       if (e2 || !r) { $err.textContent = (e2 && e2.message) || 'Could not join. Please see the host.'; btn.disabled = false; btn.textContent = 'Join the waitlist'; return; }
       if (r.existing) toast('You were already on the list');
       go('/w/' + r.code);
