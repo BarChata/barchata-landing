@@ -96,11 +96,31 @@ document.addEventListener('DOMContentLoaded',function(){updI(document.documentEl
 </script>"""
 
 
+ORG = {"@type": "Organization", "@id": "https://www.barchata.com/#org", "name": "BarChata", "legalName": "BarChata Corp.",
+       "alternateName": ["BarChata Corp", "BarChata Biz", "BarChata Social"], "url": "https://www.barchata.com/",
+       "logo": {"@type": "ImageObject", "url": "https://www.barchata.com/icon-512.png", "width": 512, "height": 512},
+       "description": "BarChata is a Toronto software company. BarChata Biz gives bars, restaurants, cafés, salons, gyms and shops a point of sale, a loyalty program (Hearts), a business phone with an AI assistant, BarTV screens, online ordering and gift cards in one dashboard; BarChata Social is the free consumer app where people discover places, check in and earn Hearts.",
+       "foundingDate": "2025", "foundingLocation": {"@type": "Place", "name": "Toronto, Ontario, Canada"},
+       "address": {"@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA"},
+       "areaServed": ["CA", "US"], "knowsAbout": ["point of sale", "restaurant POS", "bar POS", "customer loyalty programs", "business phone systems", "AI phone answering", "digital signage for bars", "online ordering", "gift cards"],
+       "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "email": "hello@barchata.com", "areaServed": ["CA", "US"], "availableLanguage": ["en", "fr", "pt", "es"]},
+       "sameAs": ["https://www.instagram.com/barchataapp", "https://www.tiktok.com/@barchataapp", "https://www.youtube.com/@barchataapp",
+                  "https://apps.apple.com/app/barchata-social/id6769344926", "https://play.google.com/store/apps/details?id=com.barchata.social",
+                  "https://docs.barchata.com/", "https://partners.barchata.com/", "https://marketplace.barchata.com/", "https://biz.barchata.com/"]}
+WEBSITE = {"@type": "WebSite", "@id": "https://www.barchata.com/#site", "url": "https://www.barchata.com/", "name": "BarChata", "publisher": {"@id": "https://www.barchata.com/#org"}}
+
+def crumbs(slug, title):
+    parts = [("Home", "https://www.barchata.com/")]
+    if slug.startswith("/vs/"): parts.append(("Compare", "https://www.barchata.com/vs/toast"))
+    parts.append((title.split(" — ")[0].split(" | ")[0], f"https://www.barchata.com{slug}"))
+    return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(parts)]}
+
+
 def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_label="Claim your business — free"):
     url = f"https://www.barchata.com{slug}"
     faq_ld = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
-    graph = [{"@type": "Organization", "@id": "https://www.barchata.com/#org", "name": "BarChata Corp", "url": "https://www.barchata.com/", "logo": "https://www.barchata.com/icon-512.png"},
-             {"@type": "WebPage", "url": url, "name": title, "description": desc, "isPartOf": {"@id": "https://www.barchata.com/#site"}, "publisher": {"@id": "https://www.barchata.com/#org"}}, faq_ld]
+    graph = [ORG, WEBSITE, {"@type": "WebPage", "url": url, "name": title, "description": desc, "isPartOf": {"@id": "https://www.barchata.com/#site"}, "publisher": {"@id": "https://www.barchata.com/#org"}, "inLanguage": "en-CA"}, crumbs(slug, title)]
+    if faq: graph.append(faq_ld)
     if ld_extra: graph.append(ld_extra)
     faq_html = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in faq)
     footer = "".join(f'<a href="{h}">{t}</a>' for h, t in FOOTER_LINKS)
@@ -124,7 +144,7 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
 <body>
 <nav class="nav"><div class="nav-inner">
   <a href="/" class="brand"><img src="{LOGO}" alt="">BarChata</a>
-  <div class="nav-links"><a href="/pos">POS</a><a href="/phone">Phone</a><a href="/loyalty">Loyalty</a><a href="/bartv">BarTV</a><a href="/online-ordering">Ordering</a><a href="/#pricing">Pricing</a></div>
+  <div class="nav-links"><a href="/pos">POS</a><a href="/phone">Phone</a><a href="/loyalty">Loyalty</a><a href="/bartv">BarTV</a><a href="/online-ordering">Ordering</a><a href="/#pricing">Pricing</a><a href="/about">About</a></div>
   <div class="nav-right"><a class="btn btn-ghost" href="https://biz.barchata.com/login" style="padding:10px 14px">Sign in</a><button class="theme-btn" onclick="toggleTheme()" aria-label="Switch light or dark mode"><svg id="t-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></svg></button><a class="btn btn-primary" href="{SIGNUP}" style="padding:10px 16px">Start free</a></div>
 </div></nav>
 <header class="hero"><div class="wrap">
@@ -336,6 +356,71 @@ def vs_page(slug, name, who, rows, verdict):
                 f"How BarChata compares with {name} for {who}: loyalty on every bill, a business phone with AI, TV screens, online ordering and a month-to-month register on your own tablets.",
                 f"BarChata <em>vs {name}</em>", f"Both will take a payment. The question is what happens after — whether the customer comes back, whether the phone gets answered, and what it all costs you a month.", f"Compare · {name}", body, faq)
 
+CITIES = {
+    # slug: (name, province, places listed, bars, restaurants+cafés, neighbourhoods line)
+    "/toronto": ("Toronto", "Ontario", 24000, 2290, 12900, "King West, Queen West, Ossington, the Danforth, Kensington, Leslieville, Liberty Village, Yorkville, Little Italy and the Junction"),
+    "/mississauga": ("Mississauga", "Ontario", 5400, 300, 2900, "Port Credit, Streetsville, Square One, Clarkson, Cooksville and Heartland"),
+    "/ottawa": ("Ottawa", "Ontario", 1750, 285, 610, "the ByWard Market, Elgin Street, Westboro, the Glebe, Hintonburg and Little Italy"),
+    "/calgary": ("Calgary", "Alberta", 880, 110, 100, "17th Avenue, Inglewood, Kensington, Stephen Avenue, Mission and Bridgeland"),
+}
+
+
+def city_page(slug, name, prov, listed, bars, rest, hoods):
+    n = f"{listed:,}+"
+    body = sec(f"Already on the map in {name}", f"BarChata Social lists {n} bars, restaurants, cafés and shops in {name} today — including about {bars:,} bars and pubs and {rest:,} restaurants and cafés across {hoods}. Claiming yours is free and takes two minutes.", cards([
+        (n, "Places listed", f"Your business is very likely already here. Claim it to control the photos, hours, menu and offers people see."),
+        ("$0", "To start", "Free listing, free Register, Hearts at the counter. Paid plans only when you want the phone, screens and marketing."),
+        ("1", "Local team", f"Onboarding, menu import and printer setup done with a BarChata rep who covers {name}."),
+    ])) + sec(f"What {name} owners run on BarChata", "One dashboard, one bill, month to month.", steps([
+        ("Register (POS)", "Orders, tabs, split bills, kitchen tickets and a customer screen on the iPad you already own. Loyalty Hearts on every receipt."),
+        ("BarChata Line", f"A {name} business number that rings the right people, texts back missed calls and lets an AI assistant take bookings when nobody can pick up."),
+        ("BarTV", "Your TVs show specials, the live Hearts leaderboard, trivia and the game — and change by schedule."),
+        ("Hearts loyalty", "Customers earn in the free BarChata Social app — no cards, no new app for your staff to learn."),
+    ]), alt=True) + sec(f"Why {name} businesses switch", "The reasons we hear most on first calls.", cards([
+        ("", "No contract, no hardware lock-in", "Plans are monthly per location. Tablets, printers and drawers you own usually work."),
+        ("", "Loyalty that customers actually carry", f"BarChata Social is one app for every place in {name} that uses it — not another card for a wallet."),
+        ("", "The phone gets answered", "Missed calls become texts and bookings instead of a voicemail nobody checks."),
+        ("", "Canadian pricing and support", f"Built in Toronto. Priced in CAD. Support in English, French, Portuguese and Spanish."),
+    ]))
+    faq = [(f"Is BarChata available in {name}?", f"Yes. BarChata Social already lists {n} places in {name}, and BarChata Biz — the register, phone, screens and loyalty — is sold and supported across {prov}."),
+           (f"How much does a POS cost for a {name} bar or restaurant?", "The Register itself is free with a listing. Starter is $150/month, Pro $300 and Elite $500 per location, with 15% off annually and no contract. See the plans below."),
+           ("Do I need new hardware?", "Usually not. Register runs in the browser on an iPad, Android tablet or laptop; most receipt printers and cash drawers connect."),
+           ("Can I keep my phone number?", "Yes. BarChata Line ports your existing number or adds a new local one.")]
+    return page(slug, f"POS, loyalty and business phone for {name} bars, restaurants and shops | BarChata",
+                f"BarChata in {name}: a point of sale with loyalty on every bill, a business phone with AI answering, BarTV screens and a free listing already seen by {name} customers. {n} {name} places listed. No contract.",
+                f"{name}'s register, phone and loyalty program — <em>in one.</em>",
+                f"BarChata is built in Toronto for the businesses that run on regulars. In {name} that's {n} bars, restaurants, cafés, salons, gyms and shops already on the map — and a local team to get yours set up.",
+                f"BarChata · {name}, {prov}", body, faq,
+                ld_extra={"@type": "Service", "name": f"BarChata POS and loyalty in {name}", "serviceType": "Point of sale, loyalty program and business phone for local businesses",
+                          "provider": {"@id": "https://www.barchata.com/#org"}, "areaServed": {"@type": "City", "name": name, "containedInPlace": {"@type": "AdministrativeArea", "name": prov}}},
+                cta_label=f"Claim my {name} business — free")
+
+
+def about_page():
+    slug = "/about"
+    body = sec("What BarChata is", "A Toronto software company, founded in 2025, building one platform for the businesses that live on repeat customers.", cards([
+        ("", "BarChata Biz", "The owner's dashboard: Register (point of sale), Hearts loyalty, BarChata Line (business phone with an AI assistant), BarTV screens, bookings, online ordering, gift cards and marketing."),
+        ("", "BarChata Social", "The free consumer app on the App Store and Google Play. People find places nearby, check in, earn Hearts and see what's on tonight."),
+        ("", "BarChata Partners", "The affiliate and sales-partner program that brings BarChata to businesses across Canada and the US."),
+        ("", "BarChata Marketplace", "Jobs, suppliers and services for the hospitality trade."),
+    ])) + sec("How we work", "Three rules every product follows.", steps([
+        ("Every business type", "Bars and restaurants first, but the same register, phone and loyalty work for cafés, salons, barbers, gyms, studios and shops."),
+        ("No contract", "Monthly plans per location. Bring your own tablets. Cancel from the dashboard."),
+        ("Canada first", "Built and supported from Toronto, priced in CAD, with support in English, French, Portuguese and Spanish — and available in the US."),
+    ]), alt=True) + sec("Contact", "Sales, partnerships and press.", cards([
+        ("", "Sales", 'hello@barchata.com'),
+        ("", "Support", 'support@barchata.com · <a href="/support" style="color:var(--orange)">Help centre</a>'),
+        ("", "Partners", '<a href="https://partners.barchata.com" style="color:var(--orange)">partners.barchata.com</a>'),
+    ]))
+    faq = [("Where is BarChata based?", "Toronto, Ontario, Canada. BarChata Corp. is a Canadian corporation."),
+           ("Is BarChata the same as Bachata?", "No — BarChata is a software company for bars, restaurants and local businesses. The name is Bar + Chata. Bachata is a Dominican dance and music style."),
+           ("Who uses BarChata?", "Independent bars, restaurants, cafés, salons, gyms and shops, and multi-location groups, mainly across Ontario and Canada, with the US next.")]
+    return page(slug, "About BarChata — the Toronto company behind the register, the phone and Hearts | BarChata",
+                "BarChata Corp. is a Toronto software company founded in 2025. BarChata Biz gives local businesses a POS, loyalty, a business phone with AI, TV screens and online ordering in one dashboard; BarChata Social is the free app their customers use.",
+                "The company behind <em>BarChata.</em>",
+                "BarChata is a Toronto software company founded in 2025. We build one platform for the businesses that live on repeat customers — the register, the phone, the TVs and the loyalty program — and the free app their customers already carry.",
+                "About BarChata Corp.", body, faq, ld_extra={"@type": "AboutPage", "url": "https://www.barchata.com/about", "mainEntity": {"@id": "https://www.barchata.com/#org"}}, cta_label="Start free")
+
 
 def main():
     out = []
@@ -345,10 +430,13 @@ def main():
     (ROOT / "vs").mkdir(exist_ok=True)
     for slug, (name, who, rows, verdict) in VS.items():
         path = ROOT / (slug.strip("/") + ".html"); path.write_text(vs_page(slug, name, who, rows, verdict)); out.append(slug)
+    for slug, (name, prov, listed, bars, rest, hoods) in CITIES.items():
+        (ROOT / (slug.strip("/") + ".html")).write_text(city_page(slug, name, prov, listed, bars, rest, hoods)); out.append(slug)
+    (ROOT / "about.html").write_text(about_page()); out.append("/about")
     # sitemap
     sm = (ROOT / "sitemap.xml").read_text()
     today = "2026-12-27"
-    add = "".join(f"  <url><loc>https://www.barchata.com{s}</loc><lastmod>{today}</lastmod><priority>{'0.8' if not s.startswith('/vs') else '0.6'}</priority></url>\n" for s in out if f"barchata.com{s}<" not in sm)
+    add = "".join(f"  <url><loc>https://www.barchata.com{s}</loc><lastmod>{today}</lastmod><priority>{'0.6' if s.startswith('/vs') else '0.8'}</priority></url>\n" for s in out if f"barchata.com{s}<" not in sm)
     if add: (ROOT / "sitemap.xml").write_text(sm.replace("</urlset>", add + "</urlset>"))
     print("built", out)
 
