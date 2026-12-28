@@ -186,7 +186,9 @@ function socialUrl(key, raw) {
 function socialList(c, v) {
   return SOCIALS.map((n) => ({ ...n, url: socialUrl(n.key, c[`social_${n.key}`] === undefined && n.key === "instagram" ? v.instagram_url : c[`social_${n.key}`]) })).filter((n) => n.url);
 }
-const socialIcons = (list, name) => list.length ? `<div class="soc">${list.map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener me" aria-label="${esc(name)} on ${n.name}" title="${n.name}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${n.d}"/></svg></a>`).join("")}</div>` : "";
+// How the logos look (Dec 28, 2026): plain (default), brand (each network's own colours), accent (the business's colour) or any #colour.
+const socialLook = (v) => v === "brand" ? ' brand"' : v === "accent" ? ' one" style="--sc:var(--accent);--so:var(--onaccent)"' : /^#[0-9a-f]{6}$/i.test(v || "") ? ` one" style="--sc:${v};--so:${onColor(v)}"` : '"';
+const socialIcons = (list, name, look) => list.length ? `<div class="soc${socialLook(look)}>${list.map((n) => `<a data-n="${n.key}" href="${esc(n.url)}" target="_blank" rel="noopener me" aria-label="${esc(name)} on ${n.name}" title="${n.name}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${n.d}"/></svg></a>`).join("")}</div>` : "";
 // ---- The business's own brand, top left (Dec 28, 2026). A wide logo already carries the name, so the name steps aside;
 // no logo, or one that won't load, shows the first letter on the business's colour. Never an empty corner.
 const letter = (name) => (String(name || "").match(/[\p{L}\p{N}]/u) || ["•"])[0].toUpperCase();
@@ -415,7 +417,7 @@ ${layout === "bold" ? ".menu{columns:2 360px}.it b{font-size:18px}.it em{font-si
 .info p{margin-bottom:10px;font-size:16px}.info a{border-bottom:1px solid var(--line)}.map{aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--bg3)}.map iframe{width:100%;height:100%;border:0}
 .faq{margin-top:24px;border-top:1px solid var(--line)}.faq details{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;list-style:none;padding:16px 0;font-weight:600;font-size:16.5px;display:flex;justify-content:space-between;gap:16px}.faq summary::-webkit-details-marker{display:none}.faq summary:after{content:"+";color:var(--ink);font-weight:700;font-size:20px;line-height:1}.faq details[open] summary:after{content:"–"}.faq p{color:var(--muted);padding:0 0 16px;font-size:15.5px;max-width:64ch}
 footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-size:14px}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
-.soc{display:flex;gap:10px;flex-wrap:wrap}.soc a{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--text);display:grid;place-items:center;transition:background .15s,color .15s}.soc a:hover{background:var(--accent);color:var(--onaccent);border-color:transparent}.soc svg{width:19px;height:19px}.alt .soc a{background:var(--bg)}.visit .soc{margin-top:20px}
+.soc{display:flex;gap:10px;flex-wrap:wrap}.soc a{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--text);display:grid;place-items:center;transition:background .15s,color .15s}.soc a:hover{background:var(--accent);color:var(--onaccent);border-color:transparent}.soc svg{width:19px;height:19px}.soc.one a,.alt .soc.one a{background:var(--sc);color:var(--so)}.soc.brand a,.alt .soc.brand a{border:0;color:#fff}.soc.brand a:hover,.soc.one a:hover{filter:brightness(1.12)}.soc.brand [data-n=instagram],.alt .soc.brand [data-n=instagram]{background:radial-gradient(circle at 28% 108%,#FDD074 0,#FA8A3C 22%,#E1306C 48%,#A033B8 74%,#5458D6 100%)}.soc.brand [data-n=facebook],.alt .soc.brand [data-n=facebook]{background:#1877F2}.soc.brand :is([data-n=tiktok],[data-n=x]),.alt .soc.brand :is([data-n=tiktok],[data-n=x]){background:#000}[data-mode="dark"] .soc.brand :is([data-n=tiktok],[data-n=x]){background:#fff;color:#000}.alt .soc a{background:var(--bg)}.visit .soc{margin-top:20px}
 footer .pw{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}footer .pw img{width:18px;height:18px}footer .pw b{color:var(--text)}
 .preview{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#F27D26;color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .bar{display:none}
@@ -541,7 +543,7 @@ ${d.reviews.length ? `<div class="reviews">${d.reviews.map((r) => `<div class="r
   const todayKey = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long" }).format(new Date()).toLowerCase(); } catch { return ""; } })();
   const visitHtml = on.hours ? `<section id="visit"><div class="wrap"><span class="eyebrow">Visit</span><h2>Hours & location</h2><div class="visit" style="margin-top:28px">
 <div>${rows.length ? `<div class="hours">${rows.map((r) => `<div class="${r.key === todayKey ? "today" : ""}">${r.day}<span>${esc(r.text)}</span></div>`).join("")}</div>` : `<p class="sub">Call us for today's hours.</p>`}
-<div class="info" style="margin-top:22px">${place ? `<p>${esc(place)}${v.postal_code ? " " + esc(v.postal_code) : ""}</p>` : ""}${v.phone ? `<p><a href="tel:${esc(tel)}">${esc(v.phone)}</a></p>` : ""}</div>${socialIcons(socialList(c, v), name)}</div>
+<div class="info" style="margin-top:22px">${place ? `<p>${esc(place)}${v.postal_code ? " " + esc(v.postal_code) : ""}</p>` : ""}${v.phone ? `<p><a href="tel:${esc(tel)}">${esc(v.phone)}</a></p>` : ""}</div>${socialIcons(socialList(c, v), name, c.social_style)}</div>
 ${on.map && place ? `<div class="map"><iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${mapsQ}&output=embed"></iframe></div>` : ""}</div></div></section>` : "";
 
   return `<!DOCTYPE html>
@@ -588,7 +590,7 @@ ${(() => {
   let i = 0;
   return T.order.map((k) => parts[k] || "").filter(Boolean).join("\n").replace(/<section id="/g, () => `<section${i++ % 2 ? ' class="alt"' : ""} id="`);
 })()}
-<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${socialIcons(socialList(c, v), name)}${on.join ? `<a href="#join" style="color:var(--ink);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)} →</a>` : ""}</div></footer>
+<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${socialIcons(socialList(c, v), name, c.social_style)}${on.join ? `<a href="#join" style="color:var(--ink);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)} →</a>` : ""}</div></footer>
 ${on.menu ? lightbox + heartSheet : ""}
 ${bar.length ? `<div class="bar">${bar.join("")}</div>` : ""}
 ${preview && !designing ? '<div class="preview">Preview — not published yet</div>' : ""}
@@ -660,7 +662,7 @@ ${fontLink(T)}
   </div>
   <div class="img" style="${hero ? `background-image:url('${cssu(hero)}')` : ""}"></div>
 </main>
-<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${socialIcons(socialList(c, v), name)}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a></div></footer>
+<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${socialIcons(socialList(c, v), name, c.social_style)}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a></div></footer>
 ${preview ? '<div class="preview">Preview — not live yet</div>' : ""}
 </body></html>`;
 }
