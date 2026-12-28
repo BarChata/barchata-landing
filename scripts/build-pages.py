@@ -99,10 +99,10 @@ document.addEventListener('DOMContentLoaded',function(){updI(document.documentEl
 ORG = {"@type": "Organization", "@id": "https://www.barchata.com/#org", "name": "BarChata", "legalName": "BarChata Corp.",
        "alternateName": ["BarChata Corp", "BarChata Biz", "BarChata Social"], "url": "https://www.barchata.com/",
        "logo": {"@type": "ImageObject", "url": "https://www.barchata.com/icon-512.png", "width": 512, "height": 512},
-       "description": "BarChata is a Toronto software company. BarChata Biz gives bars, restaurants, cafés, salons, gyms and shops a point of sale, a loyalty program (Hearts), a business phone with an AI assistant, BarTV screens, online ordering and gift cards in one dashboard; BarChata Social is the free consumer app where people discover places, check in and earn Hearts.",
+       "description": "BarChata is a Canadian software company headquartered in Toronto, serving Canada, the United States and Latin America. BarChata Biz gives bars, restaurants, cafés, salons, gyms and shops a point of sale, a loyalty program (Hearts), a business phone with an AI assistant, BarTV screens, online ordering and gift cards in one dashboard; BarChata Social is the free consumer app where people discover places, check in and earn Hearts.",
        "foundingDate": "2025", "foundingLocation": {"@type": "Place", "name": "Toronto, Ontario, Canada"},
        "address": {"@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA"},
-       "areaServed": ["CA", "US"], "knowsAbout": ["point of sale", "restaurant POS", "bar POS", "customer loyalty programs", "business phone systems", "AI phone answering", "digital signage for bars", "online ordering", "gift cards"],
+       "areaServed": ["CA", "US", "MX", "BR"], "knowsAbout": ["point of sale", "restaurant POS", "bar POS", "customer loyalty programs", "business phone systems", "AI phone answering", "digital signage for bars", "online ordering", "gift cards"],
        "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "email": "hello@barchata.com", "areaServed": ["CA", "US"], "availableLanguage": ["en", "fr", "pt", "es"]},
        "sameAs": ["https://www.instagram.com/barchataapp", "https://www.tiktok.com/@barchataapp", "https://www.youtube.com/@barchataapp",
                   "https://apps.apple.com/app/barchata-social/id6769344926", "https://play.google.com/store/apps/details?id=com.barchata.social",
@@ -152,7 +152,7 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
   <h1>{h1}</h1>
   <p class="lead">{lead}</p>
   <div class="btns"><a class="btn btn-primary" href="{SIGNUP}">{cta_label}</a><a class="btn btn-ghost" href="{GRADE}">Grade my business — free report</a></div>
-  <p class="note">No contract. No credit card to start. Built in Toronto for every business that runs on repeat customers.</p>
+  <p class="note">No contract. No credit card to start. Built in Canada — serving Canada, the US and Latin America — for every business that runs on repeat customers.</p>
 </div></header>
 {body}
 <section><div class="wrap"><h2>Plans</h2><p class="sub">Priced per location. Annual billing takes 15% off. Setup fees can be waived by your BarChata rep.</p>
@@ -160,7 +160,7 @@ def page(slug, title, desc, h1, lead, eyebrow, body, faq, ld_extra=None, cta_lab
 <p class="disc">Founding Venues: the first 100 businesses get every add-on for $250/mo. <a href="/founders" style="color:var(--orange)">See the Founders offer →</a></p></div></section>
 <section class="alt"><div class="wrap"><h2>Questions</h2><div class="faq">{faq_html}</div></div></section>
 <section><div class="wrap"><div class="cta"><h2>See what customers see when they search for you</h2><p>Free 30-second scan of your Google listing, your website and the businesses around you — with what fixes it.</p><a class="btn btn-primary" href="{GRADE}">Grade my business</a></div></div></section>
-<footer><div class="wrap"><div class="f-links">{footer}</div><div>© BarChata Corp · Toronto · The register, the phone, the TVs and the loyalty program, in one place.</div></div></footer>
+<footer><div class="wrap"><div class="f-links">{footer}</div><div>© BarChata Corp · Canada · US · Latin America · The register, the phone, the TVs and the loyalty program, in one place.</div></div></footer>
 </body></html>
 """
 
@@ -356,23 +356,70 @@ def vs_page(slug, name, who, rows, verdict):
                 f"How BarChata compares with {name} for {who}: loyalty on every bill, a business phone with AI, TV screens, online ordering and a month-to-month register on your own tablets.",
                 f"BarChata <em>vs {name}</em>", f"Both will take a payment. The question is what happens after — whether the customer comes back, whether the phone gets answered, and what it all costs you a month.", f"Compare · {name}", body, faq)
 
-CITIES = {
-    # slug: (name, province, places listed, bars, restaurants+cafés, neighbourhoods line)
-    "/toronto": ("Toronto", "Ontario", 24000, 2290, 12900, "King West, Queen West, Ossington, the Danforth, Kensington, Leslieville, Liberty Village, Yorkville, Little Italy and the Junction"),
-    "/mississauga": ("Mississauga", "Ontario", 5400, 300, 2900, "Port Credit, Streetsville, Square One, Clarkson, Cooksville and Heartland"),
-    "/ottawa": ("Ottawa", "Ontario", 1750, 285, 610, "the ByWard Market, Elgin Street, Westboro, the Glebe, Hintonburg and Little Italy"),
-    "/calgary": ("Calgary", "Alberta", 880, 110, 100, "17th Avenue, Inglewood, Kensington, Stephen Avenue, Mission and Bridgeland"),
+COUNTRIES = {
+    "CA": ("Canada", "/canada", "CAD", "Built in Canada, priced in CAD, supported in English and French.", "Starter is $150/month, Pro $300 and Elite $500 per location, with 15% off annually and no contract."),
+    "US": ("United States", "/usa", "USD", "Built in Canada and available across the US, with support in English and Spanish.", "Plans start at $150/month per location, with 15% off annually and no contract."),
+    "MX": ("Mexico", "/mexico", "MXN", "Available in Mexico with support in Spanish and English.", "Plans start at the equivalent of $150 USD/month per location, with 15% off annually and no contract."),
 }
 
+# (slug, city, region, country code, listed, bars, restaurants+cafés, neighbourhoods or "")  — directory counts, Dec 27, 2026
+CITIES = [
+    ("/toronto", "Toronto", "Ontario", "CA", 24000, 2290, 12900, "King West, Queen West, Ossington, the Danforth, Kensington, Leslieville, Liberty Village, Yorkville, Little Italy and the Junction"),
+    ("/mississauga", "Mississauga", "Ontario", "CA", 5400, 300, 2900, "Port Credit, Streetsville, Square One, Clarkson, Cooksville and Heartland"),
+    ("/brampton", "Brampton", "Ontario", "CA", 2500, 120, 1330, "Downtown Brampton, Bramalea, Mount Pleasant and Queen Street"),
+    ("/vaughan", "Vaughan", "Ontario", "CA", 2380, 118, 1080, "Woodbridge, Thornhill, Maple, Kleinburg and the Vaughan Metropolitan Centre"),
+    ("/markham", "Markham", "Ontario", "CA", 2250, 90, 1150, "Unionville, Markham Village, Thornhill and First Markham Place"),
+    ("/ottawa", "Ottawa", "Ontario", "CA", 1750, 285, 610, "the ByWard Market, Elgin Street, Westboro, the Glebe, Hintonburg and Little Italy"),
+    ("/richmond-hill", "Richmond Hill", "Ontario", "CA", 1670, 62, 850, "Yonge Street, Oak Ridges and Hillcrest"),
+    ("/oakville", "Oakville", "Ontario", "CA", 1530, 93, 690, "Downtown Oakville, Kerr Village, Bronte and Uptown Core"),
+    ("/london-ontario", "London", "Ontario", "CA", 1190, 131, 410, "Richmond Row, Downtown, Old East Village and Wortley Village"),
+    ("/calgary", "Calgary", "Alberta", "CA", 880, 110, 100, "17th Avenue, Inglewood, Kensington, Stephen Avenue, Mission and Bridgeland"),
+    ("/edmonton", "Edmonton", "Alberta", "CA", 840, 103, 102, "Whyte Avenue, Downtown, 124 Street and Old Strathcona"),
+    ("/halifax", "Halifax", "Nova Scotia", "CA", 690, 76, 167, "Argyle Street, the Waterfront, Quinpool Road and Dartmouth"),
+    ("/winnipeg", "Winnipeg", "Manitoba", "CA", 670, 84, 94, "the Exchange District, Osborne Village, Corydon Avenue and the Forks"),
+    ("/vancouver", "Vancouver", "British Columbia", "CA", 640, 120, 97, "Gastown, Yaletown, Main Street, Commercial Drive, Kitsilano and the West End"),
+    ("/hamilton", "Hamilton", "Ontario", "CA", 610, 82, 114, "James Street North, Locke Street, Hess Village and Westdale"),
+    ("/milton", "Milton", "Ontario", "CA", 590, 37, 289, "Main Street and Old Milton"),
+    ("/montreal", "Montréal", "Quebec", "CA", 590, 105, 77, "the Plateau, Mile End, Old Montreal, Griffintown, Saint-Henri and the Village"),
+    ("/saskatoon", "Saskatoon", "Saskatchewan", "CA", 550, 71, 100, "Broadway, Riversdale and Downtown"),
+    ("/regina", "Regina", "Saskatchewan", "CA", 550, 65, 94, "the Warehouse District, Downtown and Cathedral Village"),
+    ("/kelowna", "Kelowna", "British Columbia", "CA", 540, 71, 116, "Bernard Avenue, the Cultural District and Pandosy Village"),
+    ("/windsor", "Windsor", "Ontario", "CA", 530, 93, 73, "Ouellette Avenue, Walkerville and Erie Street"),
+    ("/victoria", "Victoria", "British Columbia", "CA", 470, 75, 81, "Downtown, the Inner Harbour, Fernwood and Cook Street Village"),
+    ("/kitchener-waterloo", "Kitchener–Waterloo", "Ontario", "CA", 460, 53, 113, "Downtown Kitchener, Uptown Waterloo and Belmont Village"),
+    ("/miami", "Miami", "Florida", "US", 750, 142, 177, "Wynwood, Brickell, South Beach, Little Havana and Coconut Grove"),
+    ("/new-york", "New York", "New York", "US", 600, 83, 139, "Manhattan, Brooklyn, Queens and the Bronx"),
+    ("/san-francisco", "San Francisco", "California", "US", 530, 117, 87, "the Mission, SoMa, North Beach, the Marina and Hayes Valley"),
+    ("/houston", "Houston", "Texas", "US", 530, 112, 90, "Montrose, the Heights, Midtown, EaDo and Rice Village"),
+    ("/chicago", "Chicago", "Illinois", "US", 530, 119, 93, "Wicker Park, Logan Square, River North, Lincoln Park and the West Loop"),
+    ("/atlanta", "Atlanta", "Georgia", "US", 515, 110, 84, "Midtown, Buckhead, Old Fourth Ward, Inman Park and East Atlanta"),
+    ("/las-vegas", "Las Vegas", "Nevada", "US", 510, 97, 91, "the Strip, Downtown, the Arts District and Summerlin"),
+    ("/seattle", "Seattle", "Washington", "US", 500, 114, 87, "Capitol Hill, Ballard, Fremont, Belltown and Pioneer Square"),
+    ("/denver", "Denver", "Colorado", "US", 500, 116, 79, "LoDo, RiNo, Capitol Hill, Highlands and South Broadway"),
+    ("/new-orleans", "New Orleans", "Louisiana", "US", 490, 115, 88, "the French Quarter, Marigny, Bywater, Uptown and the Warehouse District"),
+    ("/austin", "Austin", "Texas", "US", 480, 116, 83, "South Congress, East Austin, Rainey Street, Sixth Street and the Domain"),
+    ("/nashville", "Nashville", "Tennessee", "US", 480, 113, 91, "Broadway, the Gulch, East Nashville, 12 South and Germantown"),
+    ("/los-angeles", "Los Angeles", "California", "US", 460, 110, 18, "Downtown, Silver Lake, Venice, West Hollywood and Koreatown"),
+    ("/boston", "Boston", "Massachusetts", "US", 460, 98, 73, "the North End, Back Bay, the Seaport, Fenway and Cambridge"),
+    ("/phoenix", "Phoenix", "Arizona", "US", 450, 91, 98, "Roosevelt Row, Arcadia, Old Town Scottsdale and Downtown Tempe"),
+    ("/mexico-city", "Mexico City", "CDMX", "MX", 620, 113, 102, "Roma, Condesa, Polanco, Coyoacán, Juárez and the Centro Histórico"),
+    ("/guadalajara", "Guadalajara", "Jalisco", "MX", 615, 117, 107, "Chapultepec, Colonia Americana, Tlaquepaque, Zapopan and the Centro"),
+    ("/cancun", "Cancún", "Quintana Roo", "MX", 590, 113, 116, "the Hotel Zone, Downtown, Puerto Juárez and Playa del Carmen"),
+]
 
-def city_page(slug, name, prov, listed, bars, rest, hoods):
+
+def city_page(slug, name, region, cc, listed, bars, rest, hoods):
+    country, curl, cur, support_line, price_line = COUNTRIES[cc]
+    cname = "the United States" if cc == "US" else country
+    cshort = "US" if cc == "US" else country
     n = f"{listed:,}+"
-    body = sec(f"Already on the map in {name}", f"BarChata Social lists {n} bars, restaurants, cafés and shops in {name} today — including about {bars:,} bars and pubs and {rest:,} restaurants and cafés across {hoods}. Claiming yours is free and takes two minutes.", cards([
-        (n, "Places listed", f"Your business is very likely already here. Claim it to control the photos, hours, menu and offers people see."),
+    where = f"across {hoods}" if hoods else f"across {name}"
+    body = sec(f"Already on the map in {name}", f"BarChata Social lists {n} bars, restaurants, cafés and shops in {name} today — including about {bars:,} bars and pubs and {rest:,} restaurants and cafés {where}. Claiming yours is free and takes two minutes.", cards([
+        (n, "Places listed", "Your business is very likely already here. Claim it to control the photos, hours, menu and offers people see."),
         ("$0", "To start", "Free listing, free Register, Hearts at the counter. Paid plans only when you want the phone, screens and marketing."),
-        ("1", "Local team", f"Onboarding, menu import and printer setup done with a BarChata rep who covers {name}."),
+        ("1", "Dashboard", "Register, phone, TVs, loyalty, bookings, ordering and gift cards in one place, one bill, month to month."),
     ])) + sec(f"What {name} owners run on BarChata", "One dashboard, one bill, month to month.", steps([
-        ("Register (POS)", "Orders, tabs, split bills, kitchen tickets and a customer screen on the iPad you already own. Loyalty Hearts on every receipt."),
+        ("Register (POS)", "Orders, tabs, split bills, kitchen tickets and a customer screen on the tablet you already own. Loyalty Hearts on every receipt."),
         ("BarChata Line", f"A {name} business number that rings the right people, texts back missed calls and lets an AI assistant take bookings when nobody can pick up."),
         ("BarTV", "Your TVs show specials, the live Hearts leaderboard, trivia and the game — and change by schedule."),
         ("Hearts loyalty", "Customers earn in the free BarChata Social app — no cards, no new app for your staff to learn."),
@@ -380,20 +427,47 @@ def city_page(slug, name, prov, listed, bars, rest, hoods):
         ("", "No contract, no hardware lock-in", "Plans are monthly per location. Tablets, printers and drawers you own usually work."),
         ("", "Loyalty that customers actually carry", f"BarChata Social is one app for every place in {name} that uses it — not another card for a wallet."),
         ("", "The phone gets answered", "Missed calls become texts and bookings instead of a voicemail nobody checks."),
-        ("", "Canadian pricing and support", f"Built in Toronto. Priced in CAD. Support in English, French, Portuguese and Spanish."),
-    ]))
-    faq = [(f"Is BarChata available in {name}?", f"Yes. BarChata Social already lists {n} places in {name}, and BarChata Biz — the register, phone, screens and loyalty — is sold and supported across {prov}."),
-           (f"How much does a POS cost for a {name} bar or restaurant?", "The Register itself is free with a listing. Starter is $150/month, Pro $300 and Elite $500 per location, with 15% off annually and no contract. See the plans below."),
+        ("", "Local pricing and support", support_line),
+    ])) + f'<section class="alt"><div class="wrap"><p class="sub" style="margin:0">BarChata in {cname}: <a href="{curl}" style="color:var(--orange)">see every {cshort} city →</a></p></div></section>'
+    faq = [(f"Is BarChata available in {name}?", f"Yes. BarChata Social already lists {n} places in {name}, and BarChata Biz — the register, phone, screens and loyalty — is available across {region}."),
+           (f"How much does a POS cost for a {name} bar or restaurant?", f"The Register itself is free with a listing. {price_line} See the plans below."),
            ("Do I need new hardware?", "Usually not. Register runs in the browser on an iPad, Android tablet or laptop; most receipt printers and cash drawers connect."),
            ("Can I keep my phone number?", "Yes. BarChata Line ports your existing number or adds a new local one.")]
     return page(slug, f"POS, loyalty and business phone for {name} bars, restaurants and shops | BarChata",
                 f"BarChata in {name}: a point of sale with loyalty on every bill, a business phone with AI answering, BarTV screens and a free listing already seen by {name} customers. {n} {name} places listed. No contract.",
                 f"{name}'s register, phone and loyalty program — <em>in one.</em>",
-                f"BarChata is built in Toronto for the businesses that run on regulars. In {name} that's {n} bars, restaurants, cafés, salons, gyms and shops already on the map — and a local team to get yours set up.",
-                f"BarChata · {name}, {prov}", body, faq,
+                f"BarChata is built for the businesses that run on regulars. In {name} that's {n} bars, restaurants, cafés, salons, gyms and shops already on the map — and a team to get yours set up.",
+                f"BarChata · {name}, {region}", body, faq,
                 ld_extra={"@type": "Service", "name": f"BarChata POS and loyalty in {name}", "serviceType": "Point of sale, loyalty program and business phone for local businesses",
-                          "provider": {"@id": "https://www.barchata.com/#org"}, "areaServed": {"@type": "City", "name": name, "containedInPlace": {"@type": "AdministrativeArea", "name": prov}}},
+                          "provider": {"@id": "https://www.barchata.com/#org"}, "areaServed": {"@type": "City", "name": name, "containedInPlace": {"@type": "AdministrativeArea", "name": region, "containedInPlace": {"@type": "Country", "name": country}}}},
                 cta_label=f"Claim my {name} business — free")
+
+
+def country_page(cc):
+    country, slug, cur, support_line, price_line = COUNTRIES[cc]
+    rows = [c for c in CITIES if c[3] == cc]
+    total = sum(c[4] for c in rows)
+    links = "".join(f'<a class="card" href="{s}" style="display:block"><h3>{nm}</h3><p>{n:,}+ places listed · {rg}</p></a>' for s, nm, rg, _, n, *_ in rows)
+    body = sec(f"BarChata across {country}", f"{total:,}+ bars, restaurants, cafés and shops listed in these {len(rows)} cities alone — and every other town in {country} can claim a free listing today.", f'<div class="grid">{links}</div>') + \
+           sec("The same platform everywhere", support_line, steps([
+               ("Register (POS)", "Point of sale with loyalty Hearts on every bill, on the tablets you already own."),
+               ("BarChata Line", "A local business number with ring lists, missed-call text-back and an AI assistant."),
+               ("BarTV + Hearts", "Screens that sell for you, and a loyalty program in an app customers already carry."),
+           ]), alt=True)
+    faq = [(f"Is BarChata available everywhere in {country}?", f"Yes. Any business in {country} can claim its free listing and start the Register today; onboarding and support are remote, with local reps in the larger cities."),
+           ("What does it cost?", f"The listing and Register are free. {price_line}"),
+           ("What languages is support in?", "English, French, Portuguese and Spanish.")]
+    html = page(slug, f"BarChata in {country} — POS, loyalty and business phone for bars, restaurants and shops | BarChata",
+                f"BarChata across {country}: point of sale with loyalty on every bill, a business phone with AI answering, BarTV screens and a free listing. {total:,}+ places listed in {len(rows)} cities. No contract.",
+                f"BarChata in <em>{country}.</em>",
+                f"The register, the phone, the TVs and the loyalty program, in one dashboard — for every {country} business that runs on repeat customers.",
+                f"BarChata · {country}", body, faq,
+                ld_extra={"@type": "Service", "name": f"BarChata in {country}", "provider": {"@id": "https://www.barchata.com/#org"}, "areaServed": {"@type": "Country", "name": country}},
+                cta_label="Claim my business — free")
+    if cc == "US":
+        for a, b in (("in United States", "in the United States"), ("across United States", "across the United States"), ("every United States business", "every US business"), ("town in United States", "town in the US"), ("everywhere in United States", "everywhere in the United States"), ("business in United States", "business in the US"), ("BarChata · United States", "BarChata · USA")):
+            html = html.replace(a, b)
+    return html
 
 
 def about_page():
@@ -406,7 +480,7 @@ def about_page():
     ])) + sec("How we work", "Three rules every product follows.", steps([
         ("Every business type", "Bars and restaurants first, but the same register, phone and loyalty work for cafés, salons, barbers, gyms, studios and shops."),
         ("No contract", "Monthly plans per location. Bring your own tablets. Cancel from the dashboard."),
-        ("Canada first", "Built and supported from Toronto, priced in CAD, with support in English, French, Portuguese and Spanish — and available in the US."),
+        ("Three countries, four languages", "Headquartered in Toronto; serving Canada, the United States and Mexico, with support in English, French, Portuguese and Spanish."),
     ]), alt=True) + sec("Contact", "Sales, partnerships and press.", cards([
         ("", "Sales", 'hello@barchata.com'),
         ("", "Support", 'support@barchata.com · <a href="/support" style="color:var(--orange)">Help centre</a>'),
@@ -430,8 +504,10 @@ def main():
     (ROOT / "vs").mkdir(exist_ok=True)
     for slug, (name, who, rows, verdict) in VS.items():
         path = ROOT / (slug.strip("/") + ".html"); path.write_text(vs_page(slug, name, who, rows, verdict)); out.append(slug)
-    for slug, (name, prov, listed, bars, rest, hoods) in CITIES.items():
-        (ROOT / (slug.strip("/") + ".html")).write_text(city_page(slug, name, prov, listed, bars, rest, hoods)); out.append(slug)
+    for slug, name, region, cc, listed, bars, rest, hoods in CITIES:
+        (ROOT / (slug.strip("/") + ".html")).write_text(city_page(slug, name, region, cc, listed, bars, rest, hoods)); out.append(slug)
+    for cc in COUNTRIES:
+        (ROOT / (COUNTRIES[cc][1].strip("/") + ".html")).write_text(country_page(cc)); out.append(COUNTRIES[cc][1])
     (ROOT / "about.html").write_text(about_page()); out.append("/about")
     # sitemap
     sm = (ROOT / "sitemap.xml").read_text()
