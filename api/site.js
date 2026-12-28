@@ -120,7 +120,7 @@ const PRESETS = {
 // How the menu shows item photos (added in Biz → Menu): auto = small photo beside items that have one · cards = big photo
 // cards first, then the rest as a list · list = words only. Photos open larger when tapped.
 const MENU_STYLES = ["auto", "cards", "list"];
-const DEFAULT_ORDER = ["offers", "specials", "about", "blocks", "menu", "events", "gallery", "feed", "reviews", "faq", "visit"];
+const DEFAULT_ORDER = ["offers", "bartv", "specials", "about", "blocks", "menu", "events", "gallery", "feed", "reviews", "join", "faq", "visit"];
 // A section added after an owner saved their order goes where it normally sits, not at the bottom of the page.
 function fillOrder(saved) {
   const out = [...new Set(saved)];
@@ -170,6 +170,54 @@ D.addEventListener("click",function(e){if(e.target===D||e.target.closest("button
 function get(){if(document.hidden)return;fetch("/api/site?feed=1&${q}").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.items)return;if(j.off){S.hidden=true;return}S.hidden=false;var old={};[].forEach.call(L.children,function(e){old[e.dataset.k]=e});var ks=Object.keys(old),same=ks.length===j.items.length&&j.items.every(function(i){return old[i.k]});if(!same){var fr=document.createDocumentFragment();j.items.forEach(function(i){var e=old[i.k];if(!e){var t=document.createElement("template");t.innerHTML=i.h;e=t.content.firstElementChild;e.classList.add("new")}fr.appendChild(e)});L.textContent="";L.appendChild(fr)}draw()}).catch(function(){})}
 draw();${s.designing ? "" : 'setTimeout(get,4000);setInterval(get,25000);document.addEventListener("visibilitychange",get)'}})()</script></section>`;
 }
+
+// ---- BarTV on the website (Dec 28, 2026): what the business's screens are playing, and its live shows. Visitors press play, because
+// live camera shows cost streaming time for each viewer. The picture is the same public page the BarChata app shows.
+const TV_WHAT = { golive: "Live now", game: "Trivia is on now", callit: "Call It is on now", giveaway: "Giveaway on now", draw: "Draw on now", screens: "On air now" };
+const TV_KIND = { game: "Trivia", callit: "Call It", giveaway: "Giveaway", draw: "Draw" };
+function tvState(t, tz) {
+  const live = t && t.live && TV_WHAT[t.live.what] ? t.live : null;
+  const when = (d) => new Date(d).toLocaleString("en-CA", { timeZone: tz || "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return { on: !!live, big: !!live && live.what !== "screens", tag: live ? TV_WHAT[live.what] : "", title: live ? live.title || (live.what === "screens" ? "See what's on our screens" : "Watch from here") : "", viewers: live ? Number(live.viewers) || 0 : 0,
+    up: ((t && t.upcoming) || []).map((u) => `<div><small>${esc(when(u.starts_at))}</small><b>${esc(u.title || TV_KIND[u.kind] || "On BarTV")}</b>${u.title ? `<span style="color:var(--muted);font-size:13.5px">${esc(TV_KIND[u.kind] || "")}</span>` : ""}</div>`).join("") };
+}
+function tvSection(t, v, s, poster, designing) {
+  const st = tvState(t, v.timezone), id = /^[0-9a-f-]{36}$/i.test(v.id || "") ? v.id : "", q = s.custom_domain ? `host=${encodeURIComponent(s.custom_domain)}` : `slug=${encodeURIComponent(s.slug)}`;
+  const show = st.on || st.up || designing;
+  return `<section id="bartv"${show ? "" : " hidden"}><div class="wrap"><span class="eyebrow">BarTV</span><h2>${st.on || !st.up ? "Watch us live" : "Coming up on BarTV"}</h2>
+<div class="tvf"${st.on || designing ? "" : " hidden"}><button type="button" class="tvp"${poster ? ` style="background-image:url('${cssu(poster)}')"` : ""} aria-label="Watch ${esc(v.name)} on BarTV"><span><span class="tvn${st.big ? "" : " on"}"><i></i><em style="font-style:normal">${esc(st.tag || "On air now")}</em></span><span class="pb">${F_ICON.play}</span><b>${esc(st.title || "See what's on our screens")}</b></span></button></div>
+<div class="tvb"><button type="button" class="fdm" data-a="full" hidden>Full screen</button><button type="button" class="fdm" data-a="stop" hidden>Stop</button><a class="fdm" style="display:inline-flex;align-items:center" href="https://barchata.com/venue/${esc(id)}" target="_blank" rel="noopener">Watch and play in the app</a><span class="tvv">${st.viewers > 4 ? `${st.viewers} watching` : ""}</span></div>
+<div class="tvu">${st.up}</div></div>
+<script>(function(){var S=document.getElementById("bartv"),T=document.getElementById("tvt"),F=S.querySelector(".tvf"),P=S.querySelector(".tvp"),A=S.querySelector("[data-a=full]"),B=S.querySelector("[data-a=stop]"),X=null;
+function stop(){if(X){X.remove();X=null}P.hidden=false;P.style.display="";A.hidden=B.hidden=true}
+P.addEventListener("click",function(){if(X)return;X=document.createElement("iframe");X.title="BarTV";X.allow="autoplay; fullscreen";X.src="https://biz.barchata.com/tv?watch=${esc(id)}";F.appendChild(X);P.style.display="none";A.hidden=B.hidden=false});
+B.addEventListener("click",stop);A.addEventListener("click",function(){if(F.requestFullscreen)F.requestFullscreen().catch(function(){});else window.open("https://barchata.com/bartv/${esc(id)}","_blank","noopener")});
+function get(){if(document.hidden)return;fetch("/api/site?tv=1&${q}").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!("on"in j))return;S.hidden=!(j.on||j.up);if(T){T.hidden=!j.big;T.querySelector("b").textContent=j.tag+(j.title?": "+j.title:"")}if(!j.on&&X)stop();F.hidden=!j.on;S.querySelector("h2").textContent=j.on?"Watch us live":"Coming up on BarTV";var n=S.querySelector(".tvn");n.className="tvn"+(j.big?"":" on");n.querySelector("em").textContent=j.tag;P.querySelector("b").textContent=j.title;S.querySelector(".tvv").textContent=j.viewers>4?j.viewers+" watching":"";S.querySelector(".tvu").innerHTML=j.up}).catch(function(){})}
+${designing ? "" : 'setTimeout(get,3000);setInterval(get,30000);document.addEventListener("visibilitychange",get)'}})()</script></section>`;
+}
+
+// ---- Join the rewards program on the website (Dec 28, 2026). The form goes straight to site_join, which files the person as a member of
+// this business with their consent. No password. An account in the app is a next step, not a hurdle.
+function joinSection(j, v, s, preview) {
+  const o = j && j.offer, rw = (j && j.rewards) || [], name = v.name || "Our";
+  const who = JSON.stringify(s.custom_domain ? { p_slug: null, p_host: s.custom_domain } : { p_slug: s.slug, p_host: null }).replace(/</g, "\\u003c");
+  return `<section id="join"><div class="wrap jn"><div><span class="eyebrow">Rewards</span><h2>Join our rewards</h2><p class="sub" style="margin-bottom:0">Collect Hearts when you visit and use them for something good. It's free.</p>
+${o ? `<div class="jo"><b>${esc(o.offer)}</b><small>Yours when you join. Good for ${Number(o.valid_days)} days.${o.bonus_hearts ? ` Join with your email, then make a free BarChata account, and get ${num0(o.bonus_hearts)} Hearts too.` : ""}${o.fine_print ? ` ${esc(o.fine_print)}` : ""}</small></div>` : ""}
+${rw.length ? `<ul class="jr">${rw.map((x) => `<li><span>${esc(x.title)}</span><em>${num0(x.hearts)} Hearts</em></li>`).join("")}</ul>` : ""}</div>
+<div><form class="jf" id="jf" novalidate><label>Your name<input name="n" autocomplete="name" maxlength="60" required></label><label>Email or mobile number<input name="c" autocomplete="email" maxlength="120" required></label><label class="hp" aria-hidden="true">Leave this empty<input name="w" tabindex="-1" autocomplete="off"></label>
+<label class="ck"><input type="checkbox" name="a" required><span>I'm 18 or older and of legal drinking age where I live. ${esc(name)} can have my name and contact for its rewards program, and I agree to the BarChata <a href="https://barchata.com/terms" target="_blank" rel="noopener">Terms</a> and <a href="https://barchata.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+<label class="ck"><input type="checkbox" name="m"><span>Send me offers by email or text. Optional, and I can stop any time.</span></label>
+<p class="je" role="alert"></p><button class="btn p" type="submit">Join rewards</button></form><div class="jf jd" id="jd" hidden tabindex="-1"></div></div></div>
+<script>(function(){var f=document.getElementById("jf"),d=document.getElementById("jd"),e=f.querySelector(".je"),b=f.querySelector("button"),K="bc-join-${esc(v.id)}",W=${who},t0=Date.now();
+function add(t,x,c){var n=document.createElement(t);n.textContent=x;if(c)n.className=c;d.appendChild(n);return n}
+function done(j,back){d.textContent="";add("h3",j.again?"You're all set":back?"You're a member":"Welcome!");if(j.code&&(!j.expires_at||new Date(j.expires_at)>new Date())){add("p","Show this code to our staff for: "+j.offer);add("div",j.code,"cd");add("p","Good until "+new Date(j.expires_at).toLocaleDateString("en-CA",{month:"long",day:"numeric",year:"numeric"})+". Take a screenshot so you have it.")}else add("p",j.again?"You had already joined with that contact. Nothing else to do.":"You're on our member list. Tell our staff your name next time you visit.");if(j.bonus_hearts)add("p",j.bonus_hearts+" Hearts are waiting. Make a free BarChata account with the same email to get them.");var a=add("a","Get the BarChata app to collect Hearts","btn p");a.href="https://barchata.com/get";a.target="_blank";a.rel="noopener";f.hidden=true;d.hidden=false}
+try{var o=JSON.parse(localStorage.getItem(K)||"null");if(o)done(o,true)}catch(x){}
+f.addEventListener("submit",function(ev){ev.preventDefault();e.textContent="";var n=f.n.value.trim(),c=f.c.value.trim();if(n.length<2){e.textContent="Type your name.";f.n.focus();return}if(!c){e.textContent="Add your email or mobile number.";f.c.focus();return}if(!f.a.checked){e.textContent="Tick the first box to join.";f.a.focus();return}
+${preview ? 'e.textContent="This is a preview. The form works on your live site.";return;' : ""}
+if(f.w.value||Date.now()-t0<1500){e.textContent="Try again in a moment.";return}b.disabled=true;b.textContent="Joining…";
+fetch("${SUPABASE_URL}/rest/v1/rpc/site_join",{method:"POST",headers:{"Content-Type":"application/json",apikey:"${ANON}",Authorization:"Bearer ${ANON}"},body:JSON.stringify(Object.assign({p_name:n,p_contact:c,p_marketing:f.m.checked,p_agree:true},W))}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.code==="P0001"?j.message:"");return j})}).then(function(j){try{localStorage.setItem(K,JSON.stringify({code:j.code,offer:j.offer,expires_at:j.expires_at,bonus_hearts:j.bonus_hearts}))}catch(x){}done(j);d.focus()}).catch(function(x){e.textContent=x.message&&!/fetch|network|load/i.test(x.message)?x.message:"That didn't go through. Check your internet and try again."}).then(function(){b.disabled=false;b.textContent="Join rewards"})})})()</script></section>`;
+}
+const num0 = (n) => Number(n).toLocaleString("en-CA");
 
 // Resolve everything the renderer needs from the saved site (+ an optional override while the owner is designing).
 function tokens(s, v) {
@@ -279,6 +327,14 @@ ${layout === "bold" ? ".menu{columns:2 360px}.it b{font-size:18px}.it em{font-si
 .fr{margin-top:12px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg3);border-radius:6px;font-size:14px;overflow-wrap:anywhere}.fr b{display:block;font-size:12.5px;margin-bottom:2px}.fdf{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:22px}.fdf p{flex:1 1 280px;font-size:13px;color:var(--muted);line-height:1.5}.fdf p a{color:inherit;text-decoration:underline}
 .lb.fl{width:min(520px,calc(100vw - 32px))}.lb.fl img,.lb.fl video{width:100%;max-height:74vh;object-fit:contain;background:#000;display:block}.lb.fl button{z-index:2}
 @media(max-width:900px){.fd{columns:2}}@media(max-width:600px){.fd{columns:1}.fdc button{padding:9px 14px}}@media(prefers-reduced-motion:reduce){.fdlive i,.fc.new{animation:none}}
+.tvt{display:flex;gap:10px;align-items:center;justify-content:center;padding:11px 16px;background:#B91C1C;color:#fff;font-weight:700;font-size:14.5px;text-align:center}.tvt[hidden]{display:none}.tvt i,.tvn i{width:9px;height:9px;border-radius:50%;background:#fff;flex:none;animation:fdp 1.6s infinite}
+.tvf{position:relative;aspect-ratio:16/9;max-width:980px;border-radius:18px;overflow:hidden;background:#050505;border:10px solid #17171A;box-shadow:0 24px 70px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08)}.tvf iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#050505}.tvf[hidden]{display:none}.tvf:fullscreen{border:0;border-radius:0;max-width:none}
+.tvp{position:absolute;inset:0;width:100%;height:100%;padding:16px;border:0;background:#0c0c0e center/cover;color:#fff;font:inherit;cursor:pointer;display:grid;place-items:center;text-align:center}.tvp::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(0,0,0,.45),rgba(0,0,0,.82))}.tvp>span{position:relative;display:grid;gap:12px;justify-items:center;max-width:100%}.tvp .pb{width:78px;height:78px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center}.tvp:hover .pb{transform:scale(1.06)}.tvp .pb svg{width:34px;height:34px}.tvp b{font-size:clamp(17px,2.6vw,27px);line-height:1.25;overflow-wrap:anywhere}.tvn{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;background:#B91C1C;color:#fff;font-size:13px;font-weight:700}.tvn.on{background:rgba(255,255,255,.18)}
+.tvb{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px;color:var(--muted);font-size:14px}.tvb button[hidden]{display:none}.tvu{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:22px}.tvu:empty{display:none}.tvu div{padding:16px 18px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r)}.alt .tvu div{background:var(--bg)}.tvu small{color:var(--accent);font-weight:700;font-size:13px}.tvu b{display:block;margin-top:4px;font-size:16.5px;overflow-wrap:anywhere}
+@media(max-width:600px){.tvf{border-width:6px;border-radius:14px}.tvp .pb{width:60px;height:60px}.tvp .pb svg{width:26px;height:26px}}@media(prefers-reduced-motion:reduce){.tvt i,.tvn i{animation:none}}
+[hidden]{display:none!important}.tvf{margin-top:20px}.jn{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}.jn>div{min-width:0}.jo{padding:16px 18px;border:2px dashed var(--accent);border-radius:var(--r);margin:18px 0}.jo small{display:block;color:var(--muted);font-size:13.5px;margin-top:4px;line-height:1.45}.jo b{font-size:20px;overflow-wrap:anywhere}.jr{list-style:none;margin:18px 0 0;padding:0}.jr li{display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-weight:600}.jr li span:first-child{min-width:0;overflow-wrap:anywhere}.jr em{font-style:normal;color:var(--muted);font-weight:500;white-space:nowrap}
+.jf{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:grid;gap:14px}.alt .jf{background:var(--bg)}.jf label{display:grid;gap:6px;font-weight:600;font-size:14.5px}.jf input:not([type=checkbox]){width:100%;min-height:50px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--text) 32%,transparent);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;font-weight:400}.jf label.ck{display:flex;gap:11px;align-items:flex-start;font-weight:400;font-size:14px;line-height:1.45;color:var(--muted)}.jf .ck input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)}.jf .ck a{color:inherit;text-decoration:underline}.jf .btn{border:0;font:inherit;font-weight:700;cursor:pointer;justify-content:center;width:100%}.jf .btn:disabled{opacity:.6}.je{color:#DC2626;font-weight:600;font-size:14.5px;margin:0}.je:empty{display:none}.jf .hp{position:absolute;left:-9999px}.jd h3{margin:0 0 8px;font-size:24px;font-family:${F.head}}.jd .cd{font-size:30px;font-weight:800;letter-spacing:.12em;padding:14px;text-align:center;border:2px dashed var(--accent);border-radius:12px;margin:14px 0}.jd p{color:var(--muted);line-height:1.5}
+@media(max-width:800px){.jn{grid-template-columns:minmax(0,1fr);gap:24px}}
 @media(max-width:520px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mc>span{grid-template-columns:minmax(0,1fr);padding:11px 12px}.mc b{font-size:15px}.mc small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.gallery img{aspect-ratio:1;object-fit:cover;border-radius:var(--rs);width:100%}.gallery img:first-child{grid-column:span 2;grid-row:span 2}
 .reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
@@ -325,7 +381,7 @@ function render(d, { canonical, preview, designing }) {
 
   const ctas = [];
   if (on.order && d.links.order) ctas.push(`<a class="btn p" href="${esc(d.links.order)}">Order online</a>`);
-  if (on.join && d.links.join) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="${esc(d.links.join)}">Join rewards</a>`);
+  if (on.join) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="#join">Join rewards</a>`);
   if (c.cta_url && c.cta_label) ctas.push(`<a class="btn g" href="${href(c.cta_url)}">${esc(c.cta_label)}</a>`);
   if (tel) ctas.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
   if (place && on.map) ctas.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
@@ -338,7 +394,7 @@ function render(d, { canonical, preview, designing }) {
 
   const navBlocks = (Array.isArray(c.blocks) ? c.blocks : []).filter((b) => b && b.title && b.in_nav).slice(0, 2).map((b, i) => ["#" + (b.id || "s" + i), String(b.title).slice(0, 18)]);
   const nav = [Array.isArray(d.offers) && d.offers.length && ["#offers", "Offers"], on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
-    on.gallery && d.gallery.length && ["#gallery", "Photos"], d.feed && ["#feed", "Live"], !(d.feed && d.feed.reviews) && on.reviews && d.reviews.length && ["#reviews", "Reviews"], ...navBlocks, faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
+    on.gallery && d.gallery.length && ["#gallery", "Photos"], d.feed && ["#feed", "Live"], !(d.feed && d.feed.reviews) && on.reviews && d.reviews.length && ["#reviews", "Reviews"], ...navBlocks, on.join && ["#join", "Rewards"], faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
 
   const ld = {
     "@context": "https://schema.org",
@@ -384,7 +440,7 @@ function render(d, { canonical, preview, designing }) {
     ? `<div class="mcards">${d.menu.map((cat) => { const all = cat.items || [], pics = all.filter((i) => i.image_url), rest = all.filter((i) => !i.image_url); const few = pics.length > 0 && pics.length < 3 && rest.length > 0; return `<div class="cat"><h3>${esc(cat.name)}</h3><div${few ? ` class="mix" style="--pw:${pics.length * 252}px"` : ""}>${pics.length ? `<div class="mgrid">${pics.map(card).join("")}</div>` : ""}${rest.length ? `<div class="mrest">${rest.map((i) => row(i, false)).join("")}</div>` : ""}</div></div>`; }).join("")}</div>`
     : `<div class="menu">${d.menu.map((cat) => `<div class="cat"><h3>${esc(cat.name)}</h3>${(cat.items || []).map((i) => row(i, menuPhotos && !!i.image_url)).join("")}</div>`).join("")}</div>`;
   const lightbox = menuPhotos ? `<dialog class="lb" id="lb" aria-label="Menu photo"><button type="button" aria-label="Close">×</button><img alt=""><div><b></b><em></em><p></p></div></dialog><script>(function(){var d=document.getElementById("lb");if(!d||!d.showModal)return;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-lb]");if(b){var s=b.dataset,i=d.querySelector("img");i.src=s.img;i.alt=s.name;d.querySelector("b").textContent=s.name;d.querySelector("em").textContent=s.price;d.querySelector("p").textContent=s.desc;d.showModal();return}if(d.open&&(e.target===d||e.target.closest(".lb button")))d.close()})})()</script>` : "";
-  const heartSheet = anyHearts ? `<dialog class="lb hs" id="hs" aria-labelledby="hsn"><button type="button" aria-label="Close">×</button><div><h3 id="hsn"></h3><ul><li><span></span><i>regular price</i></li><li>${heartSvg}<span></span><i>all Hearts</i></li><li>${heartSvg}<span></span><i>Hearts and cash</i></li></ul><p>Tell your server you'd like to use Hearts. Extras are added to your bill, and so is tax on any part you pay in cash.</p>${on.join && d.links.join ? `<p>Hearts are for members. <a href="${esc(d.links.join)}">Join rewards</a></p>` : ""}</div></dialog><script>(function(){var d=document.getElementById("hs");if(!d||!d.showModal)return;var L=d.querySelectorAll("li"),set=function(n,t){L[n].style.display=t?"":"none";L[n].querySelector("span").textContent=t||""};document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-hb]");if(b){var s=b.dataset;d.querySelector("h3").textContent=s.name;set(0,s.price);set(1,s.h?s.h+" Hearts":"");set(2,s.m);d.showModal();return}if(d.open&&(e.target===d||e.target.closest("#hs>button")))d.close()})})()</script>` : "";
+  const heartSheet = anyHearts ? `<dialog class="lb hs" id="hs" aria-labelledby="hsn"><button type="button" aria-label="Close">×</button><div><h3 id="hsn"></h3><ul><li><span></span><i>regular price</i></li><li>${heartSvg}<span></span><i>all Hearts</i></li><li>${heartSvg}<span></span><i>Hearts and cash</i></li></ul><p>Tell your server you'd like to use Hearts. Extras are added to your bill, and so is tax on any part you pay in cash.</p>${on.join ? `<p>Hearts are for members. <a href="#join" onclick="this.closest('dialog').close()">Join rewards</a></p>` : ""}</div></dialog><script>(function(){var d=document.getElementById("hs");if(!d||!d.showModal)return;var L=d.querySelectorAll("li"),set=function(n,t){L[n].style.display=t?"":"none";L[n].querySelector("span").textContent=t||""};document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-hb]");if(b){var s=b.dataset;d.querySelector("h3").textContent=s.name;set(0,s.price);set(1,s.h?s.h+" Hearts":"");set(2,s.m);d.showModal();return}if(d.open&&(e.target===d||e.target.closest("#hs>button")))d.close()})})()</script>` : "";
   const menuHtml = on.menu && d.menu.length ? `<section id="menu"><div class="wrap"><span class="eyebrow">Menu</span><h2>${esc(c.menu_title || "What we're serving")}</h2><p class="sub">${esc(c.menu_sub || "Prices before tax. Ask us about allergies — we're happy to help.")}</p>
 ${anyHearts ? `<p class="hnote">${heartSvg} Members can pay for these with Hearts. Tap the heart to see how.</p>` : ""}${featured.length ? `<div class="featured">${featured.map((i) => `<div class="fi"><img src="${esc(i.image_url)}" alt="${esc(i.name)}" loading="lazy"><div><span style="color:inherit">${esc(i.name)}</span><span>${money(i.price)}</span></div></div>`).join("")}</div>` : ""}
 ${menuBody}
@@ -427,7 +483,7 @@ ${faq.length ? `<script type="application/ld+json">${JSON.stringify({ "@context"
 <style>${css}</style>
 </head>
 <body class="${bar.length ? "hasbar" : ""} l-${layout}">
-${announce ? `<div class="ann">${esc(announce)}</div>` : ""}
+${announce ? `<div class="ann">${esc(announce)}</div>` : ""}${on.bartv === true ? (() => { const t = tvState(d.tv, v.timezone); return `<a class="tvt" id="tvt" href="#bartv"${t.big ? "" : " hidden"}><i></i><b>${esc(t.tag + (t.title ? ": " + t.title : ""))}</b></a>`; })() : ""}
 <nav class="nav"><div class="wrap"><a class="brand" href="#top">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="">` : ""}${esc(name)}</a><div class="links">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</div><div class="right">${ctas[0] || ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
 ${(() => {
   const eyebrow = [v.category, v.city].filter(Boolean).length ? `<span class="eyebrow">${esc([v.category, v.city].filter(Boolean).join(" · "))}</span><br>` : "";
@@ -446,11 +502,11 @@ ${(() => {
 ${(() => {
   const aboutHtml = about && tagline ? `<section id="about"><div class="wrap"><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2><p class="sub" style="margin-bottom:0;font-size:18px;max-width:62ch">${esc(about)}</p></div></section>` : "";
   const faqHtml = faq.length ? `<section id="faq"><div class="wrap" style="max-width:820px"><span class="eyebrow">Good to know</span><h2>Questions people ask</h2><div class="faq">${faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></div></section>` : "";
-  const parts = { offers: offersHtml, specials: specialsHtml, about: aboutHtml, blocks: blocksHtml, menu: menuHtml, events: eventsHtml, gallery: galleryHtml, feed: d.feed ? feedSection(d.feed, v, { slug: s.slug, custom_domain: s.custom_domain, designing: preview }) : "", reviews: reviewsHtml, faq: faqHtml, visit: visitHtml };
+  const parts = { offers: offersHtml, bartv: on.bartv === true ? tvSection(d.tv, v, { slug: s.slug, custom_domain: s.custom_domain }, hero, preview) : "", specials: specialsHtml, about: aboutHtml, blocks: blocksHtml, menu: menuHtml, events: eventsHtml, gallery: galleryHtml, feed: d.feed ? feedSection(d.feed, v, { slug: s.slug, custom_domain: s.custom_domain, designing: preview }) : "", reviews: reviewsHtml, join: on.join ? joinSection(d.join, v, { slug: s.slug, custom_domain: s.custom_domain }, preview) : "", faq: faqHtml, visit: visitHtml };
   let i = 0;
   return T.order.map((k) => parts[k] || "").filter(Boolean).join("\n").replace(/<section id="/g, () => `<section${i++ % 2 ? ' class="alt"' : ""} id="`);
 })()}
-<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${d.links.join && on.join ? `<a href="${esc(d.links.join)}" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)} →</a>` : ""}</div></footer>
+<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${on.join ? `<a href="#join" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)} →</a>` : ""}</div></footer>
 ${on.menu ? lightbox + heartSheet : ""}
 ${bar.length ? `<div class="bar">${bar.join("")}</div>` : ""}
 ${preview && !designing ? '<div class="preview">Preview — not published yet</div>' : ""}
@@ -562,6 +618,22 @@ module.exports = async (req, res) => {
       res.setHeader("Cache-Control", preview ? "no-store" : "public, s-maxage=10, stale-while-revalidate=20");
       return res.end(JSON.stringify(f ? { items: f.items.map((i) => ({ k: feedKey(i), h: feedCard(i, vn) })) } : { off: true, items: [] }));
     }
+    const readTv = async () => {
+      const tr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_tv_public`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` }, body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_preview: preview }) });
+      if (!tr.ok) throw new Error(`site_tv_public ${tr.status}`);
+      const t = await tr.json();
+      return t && t.venue_id ? t : null;
+    };
+    if (url.searchParams.get("tv")) {
+      let t;
+      try { t = await readTv(); } catch (e) { console.error(e); res.statusCode = 502; res.setHeader("Cache-Control", "no-store"); return res.end("{}"); }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "public, s-maxage=10, stale-while-revalidate=20");
+      return res.end(JSON.stringify(tvState(t, t && t.timezone)));
+    }
+    const tvP = page ? null : readTv().catch((e) => { console.error(e); return null; });
+    const joinP = page ? null : fetch(`${SUPABASE_URL}/rest/v1/rpc/site_join_public`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` }, body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_preview: preview }) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
     const feedP = page ? null : readFeed().catch((e) => { console.error(e); return null; });
 
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_public`, {
@@ -582,6 +654,8 @@ module.exports = async (req, res) => {
     } catch { data.offers = []; }
     data.offers = Array.isArray(data.offers) ? data.offers : [];
     data.feed = feedP ? await feedP : null;
+    data.tv = tvP ? await tvP : null;
+    data.join = joinP ? await joinP : null;
     if (page) {
       const pr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_page_public`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
         body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_page: page, p_preview: preview }) });
