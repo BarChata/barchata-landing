@@ -486,7 +486,7 @@ module.exports = async (req, res) => {
     // (JSON). Only honoured together with ?preview=, never cached, never indexed. Nothing is written.
     let designing = false;
     const tRaw = url.searchParams.get("t");
-    if (preview && tRaw && tRaw.length < 6000) {
+    if (preview && tRaw && tRaw.length < 16000) {
       try {
         const t = JSON.parse(tRaw);
         if (t && typeof t === "object") {
