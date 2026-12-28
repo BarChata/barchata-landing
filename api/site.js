@@ -656,6 +656,7 @@ module.exports = async (req, res) => {
     data.feed = feedP ? await feedP : null;
     data.tv = tvP ? await tvP : null;
     data.join = joinP ? await joinP : null;
+    if (!data.join) data.site.sections = Object.assign({}, data.site.sections, { join: false }); // sign-up not available: no form that would only refuse
     if (page) {
       const pr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_page_public`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
         body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_page: page, p_preview: preview }) });
