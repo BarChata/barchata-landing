@@ -87,6 +87,10 @@
       "destination": "/api/sites-sitemap"
     },
     {
+      "source": "/site/:slug/p/:page",
+      "destination": "/api/site?slug=:slug&page=:page"
+    },
+    {
       "source": "/site/:slug",
       "destination": "/api/site?slug=:slug"
     },

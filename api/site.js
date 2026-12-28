@@ -74,67 +74,8 @@ function openNow(hours, tz) {
   } catch { return null; }
 }
 
-function render(d, { canonical, preview }) {
-  const v = d.venue, s = d.site, c = s.content || {}, th = s.theme || {}, on = Object.assign({ menu: true, specials: true, gallery: true, reviews: true, events: true, order: true, join: true, hours: true, map: true }, s.sections || {});
-  const night = s.template !== "daylight";
-  const accent = /^#[0-9a-f]{6}$/i.test(th.accent || "") ? th.accent : (v.brand_color && /^#[0-9a-f]{6}$/i.test(v.brand_color) ? v.brand_color : "#F27D26");
-  // Dec 28, 2026: the owner picks the default look (Biz → Website → Look); visitors can switch light/dark from the nav and
-  // the choice is remembered on their device. "auto" follows the visitor's system setting.
-  const mode = th.mode === "light" || th.mode === "dark" ? th.mode : night ? "dark" : "light";
-  const autoMode = th.mode === "auto";
-  const country = v.country === "US" ? "US" : v.country === "MX" ? "MX" : "CA";
-  const todayRow = (() => { try { const k = new Intl.DateTimeFormat("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long" }).format(new Date()).toLowerCase(); return hoursRows(v.hours).find((r) => r.key === k) || null; } catch { return null; } })();
-  const name = v.name || "Our place";
-  const tagline = c.tagline || v.tagline || "";
-  const about = c.about || v.description || "";
-  const hero = c.hero_image || v.cover_image || (d.gallery[0] && d.gallery[0].url) || "";
-  const place = [v.address, v.city, v.province].filter(Boolean).filter((part, i, arr) => !arr.slice(0, i).some((prev) => String(prev).toLowerCase().includes(String(part).toLowerCase()))).join(", ");
-  const mapsQ = encodeURIComponent([name, v.address, v.city, v.province].filter(Boolean).join(", "));
-  const tel = (v.phone || "").replace(/[^\d+]/g, "");
-  const o = openNow(v.hours, v.timezone);
-  const facts = [place || "", v.phone || "", todayRow ? (todayRow.closed ? "Closed today" : `Today ${todayRow.text}`) : ""].filter(Boolean);
-  const title = c.seo_title || `${name} — ${[v.category, v.city].filter(Boolean).join(" in ") || "Menu, hours and rewards"}`;
-  const desc = c.seo_description || (tagline ? `${tagline} ` : "") + (about ? about.slice(0, 150) : `${name}${v.city ? " in " + v.city : ""}. Menu, hours, specials and rewards.`);
-  const featured = d.menu.flatMap((cat) => (cat.items || []).filter((i) => i.is_featured && i.image_url)).slice(0, 3);
-  // Dec 28, 2026: "what Google reads" — search phrases and FAQs written in Biz (Website → Words → Write it for me).
-  const keywords = String(c.keywords || "").split(",").map((k) => k.trim()).filter(Boolean).slice(0, 12);
-  let faq = [];
-  try { faq = (JSON.parse(c.faq || "[]") || []).filter((f) => f && f.q && f.a).slice(0, 8); } catch { faq = []; }
-
-  const ctas = [];
-  if (on.order && d.links.order) ctas.push(`<a class="btn p" href="${esc(d.links.order)}">Order online</a>`);
-  if (on.join && d.links.join) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="${esc(d.links.join)}">Join rewards</a>`);
-  if (c.cta_url && c.cta_label) ctas.push(`<a class="btn g" href="${esc(c.cta_url)}">${esc(c.cta_label)}</a>`);
-  if (tel) ctas.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
-  if (place && on.map) ctas.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
-
-  // Phone: a fixed bar with the three things a guest actually does on a phone.
-  const bar = [];
-  if (on.order && d.links.order) bar.push(`<a class="btn p" href="${esc(d.links.order)}">Order</a>`);
-  if (tel) bar.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
-  if (place && on.map) bar.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
-
-  const nav = [on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
-    on.gallery && d.gallery.length && ["#gallery", "Photos"], on.reviews && d.reviews.length && ["#reviews", "Reviews"], faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
-
-  const ld = {
-    "@context": "https://schema.org",
-    "@type": /restaurant|bar|pub|cafe|café|bistro|grill|kitchen|pizza|sushi|taco|brew/i.test(`${v.category} ${v.business_type}`) ? (/bar|pub|brew|lounge|club/i.test(`${v.category} ${v.business_type}`) ? "BarOrPub" : "Restaurant") : "LocalBusiness",
-    name, url: canonical, image: hero || undefined, telephone: v.phone || undefined, description: desc,
-    address: place ? { "@type": "PostalAddress", streetAddress: v.address || undefined, addressLocality: v.city || undefined, addressRegion: v.province || undefined, postalCode: v.postal_code || undefined, addressCountry: v.country || undefined } : undefined,
-    geo: v.lat && v.lng ? { "@type": "GeoCoordinates", latitude: v.lat, longitude: v.lng } : undefined,
-    openingHoursSpecification: schemaHours(v.hours),
-    aggregateRating: v.rating && v.review_count ? { "@type": "AggregateRating", ratingValue: v.rating, reviewCount: v.review_count } : undefined,
-    sameAs: [v.instagram_url, v.website].filter(Boolean),
-    keywords: keywords.length ? keywords.join(", ") : undefined,
-    servesCuisine: v.cuisine || undefined,
-    priceRange: v.price_range || undefined,
-    menu: on.menu && d.menu.length ? `${canonical}#menu` : undefined,
-    potentialAction: on.order && d.links.order ? { "@type": "OrderAction", target: d.links.order, deliveryMethod: "http://purl.org/goodrelations/v1#DeliveryModePickUp" } : undefined,
-    hasMenu: on.menu && d.menu.length ? { "@type": "Menu", hasMenuSection: d.menu.map((cat) => ({ "@type": "MenuSection", name: cat.name, hasMenuItem: (cat.items || []).map((i) => ({ "@type": "MenuItem", name: i.name, description: i.description || undefined, offers: i.price != null ? { "@type": "Offer", price: i.price, priceCurrency: v.country === "US" ? "USD" : v.country === "MX" ? "MXN" : "CAD" } : undefined })) })) } : undefined,
-  };
-
-  const css = `
+function cssFor(night, accent) {
+  return `
 :root{--accent:${accent};--onaccent:#fff;--bg:#FBFAF7;--bg2:#FFFFFF;--bg3:#F2EFE9;--text:#121212;--muted:rgba(18,18,18,.62);--line:rgba(0,0,0,.09);--shadow:rgba(0,0,0,.14);color-scheme:light}
 [data-mode="dark"]{--bg:#0C0C0C;--bg2:#141414;--bg3:#1B1B1B;--text:#F5F3EE;--muted:rgba(245,243,238,.66);--line:rgba(255,255,255,.1);--shadow:rgba(0,0,0,.5);color-scheme:dark}
 [data-mode="dark"] .map iframe{filter:invert(.92) hue-rotate(180deg) saturate(.7)}
@@ -196,6 +137,69 @@ footer .pw{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}foo
 @media(max-width:820px){.links{display:none}.nav .right .btn{display:none}.featured{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}.visit{grid-template-columns:1fr}section{padding:52px 0}
 .bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:25;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}.bar .btn{padding:12px 10px;font-size:14px}body.hasbar{padding-bottom:76px}.preview{bottom:84px}}
 `;
+}
+
+function render(d, { canonical, preview }) {
+  const v = d.venue, s = d.site, c = s.content || {}, th = s.theme || {}, on = Object.assign({ menu: true, specials: true, gallery: true, reviews: true, events: true, order: true, join: true, hours: true, map: true }, s.sections || {});
+  const night = s.template !== "daylight";
+  const accent = /^#[0-9a-f]{6}$/i.test(th.accent || "") ? th.accent : (v.brand_color && /^#[0-9a-f]{6}$/i.test(v.brand_color) ? v.brand_color : "#F27D26");
+  // Dec 28, 2026: the owner picks the default look (Biz → Website → Look); visitors can switch light/dark from the nav and
+  // the choice is remembered on their device. "auto" follows the visitor's system setting.
+  const mode = th.mode === "light" || th.mode === "dark" ? th.mode : night ? "dark" : "light";
+  const autoMode = th.mode === "auto";
+  const country = v.country === "US" ? "US" : v.country === "MX" ? "MX" : "CA";
+  const todayRow = (() => { try { const k = new Intl.DateTimeFormat("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long" }).format(new Date()).toLowerCase(); return hoursRows(v.hours).find((r) => r.key === k) || null; } catch { return null; } })();
+  const name = v.name || "Our place";
+  const tagline = c.tagline || v.tagline || "";
+  const about = c.about || v.description || "";
+  const hero = c.hero_image || v.cover_image || (d.gallery[0] && d.gallery[0].url) || "";
+  const place = [v.address, v.city, v.province].filter(Boolean).filter((part, i, arr) => !arr.slice(0, i).some((prev) => String(prev).toLowerCase().includes(String(part).toLowerCase()))).join(", ");
+  const mapsQ = encodeURIComponent([name, v.address, v.city, v.province].filter(Boolean).join(", "));
+  const tel = (v.phone || "").replace(/[^\d+]/g, "");
+  const o = openNow(v.hours, v.timezone);
+  const facts = [place || "", v.phone || "", todayRow ? (todayRow.closed ? "Closed today" : `Today ${todayRow.text}`) : ""].filter(Boolean);
+  const title = c.seo_title || `${name} — ${[v.category, v.city].filter(Boolean).join(" in ") || "Menu, hours and rewards"}`;
+  const desc = c.seo_description || (tagline ? `${tagline} ` : "") + (about ? about.slice(0, 150) : `${name}${v.city ? " in " + v.city : ""}. Menu, hours, specials and rewards.`);
+  const featured = d.menu.flatMap((cat) => (cat.items || []).filter((i) => i.is_featured && i.image_url)).slice(0, 3);
+  // Dec 28, 2026: "what Google reads" — search phrases and FAQs written in Biz (Website → Words → Write it for me).
+  const keywords = String(c.keywords || "").split(",").map((k) => k.trim()).filter(Boolean).slice(0, 12);
+  let faq = [];
+  try { faq = (JSON.parse(c.faq || "[]") || []).filter((f) => f && f.q && f.a).slice(0, 8); } catch { faq = []; }
+
+  const ctas = [];
+  if (on.order && d.links.order) ctas.push(`<a class="btn p" href="${esc(d.links.order)}">Order online</a>`);
+  if (on.join && d.links.join) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="${esc(d.links.join)}">Join rewards</a>`);
+  if (c.cta_url && c.cta_label) ctas.push(`<a class="btn g" href="${esc(c.cta_url)}">${esc(c.cta_label)}</a>`);
+  if (tel) ctas.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
+  if (place && on.map) ctas.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
+
+  // Phone: a fixed bar with the three things a guest actually does on a phone.
+  const bar = [];
+  if (on.order && d.links.order) bar.push(`<a class="btn p" href="${esc(d.links.order)}">Order</a>`);
+  if (tel) bar.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
+  if (place && on.map) bar.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
+
+  const nav = [on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
+    on.gallery && d.gallery.length && ["#gallery", "Photos"], on.reviews && d.reviews.length && ["#reviews", "Reviews"], faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
+
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": /restaurant|bar|pub|cafe|café|bistro|grill|kitchen|pizza|sushi|taco|brew/i.test(`${v.category} ${v.business_type}`) ? (/bar|pub|brew|lounge|club/i.test(`${v.category} ${v.business_type}`) ? "BarOrPub" : "Restaurant") : "LocalBusiness",
+    name, url: canonical, image: hero || undefined, telephone: v.phone || undefined, description: desc,
+    address: place ? { "@type": "PostalAddress", streetAddress: v.address || undefined, addressLocality: v.city || undefined, addressRegion: v.province || undefined, postalCode: v.postal_code || undefined, addressCountry: v.country || undefined } : undefined,
+    geo: v.lat && v.lng ? { "@type": "GeoCoordinates", latitude: v.lat, longitude: v.lng } : undefined,
+    openingHoursSpecification: schemaHours(v.hours),
+    aggregateRating: v.rating && v.review_count ? { "@type": "AggregateRating", ratingValue: v.rating, reviewCount: v.review_count } : undefined,
+    sameAs: [v.instagram_url, v.website].filter(Boolean),
+    keywords: keywords.length ? keywords.join(", ") : undefined,
+    servesCuisine: v.cuisine || undefined,
+    priceRange: v.price_range || undefined,
+    menu: on.menu && d.menu.length ? `${canonical}#menu` : undefined,
+    potentialAction: on.order && d.links.order ? { "@type": "OrderAction", target: d.links.order, deliveryMethod: "http://purl.org/goodrelations/v1#DeliveryModePickUp" } : undefined,
+    hasMenu: on.menu && d.menu.length ? { "@type": "Menu", hasMenuSection: d.menu.map((cat) => ({ "@type": "MenuSection", name: cat.name, hasMenuItem: (cat.items || []).map((i) => ({ "@type": "MenuItem", name: i.name, description: i.description || undefined, offers: i.price != null ? { "@type": "Offer", price: i.price, priceCurrency: v.country === "US" ? "USD" : v.country === "MX" ? "MXN" : "CAD" } : undefined })) })) } : undefined,
+  };
+
+  const css = cssFor(night, accent);
 
   const specialsHtml = on.specials && d.specials.length ? `<section id="specials" class="alt"><div class="wrap"><span class="eyebrow">This week</span><h2>Specials</h2><div class="specials">${d.specials.map((sp) => `<div class="sp"><small>${esc(specialDays(sp.days))}${sp.time_start ? " · " + esc(h12(sp.time_start)) + (sp.time_end ? "–" + esc(h12(sp.time_end)) : "") : ""}</small><b>${esc(sp.title)}</b>${sp.description ? `<p>${esc(sp.description)}</p>` : ""}</div>`).join("")}</div></div></section>` : "";
 
@@ -262,6 +266,76 @@ ${preview ? '<div class="preview">Preview — not published yet</div>' : ""}
 </body></html>`;
 }
 
+// Sites v3 (Dec 28, 2026): a landing page for one offer — barchata.com/site/<venue>/p/<page>. Same look as the site,
+// one message, one button. Built in Biz → Website → Landing pages.
+function renderPage(d, { canonical, preview, siteUrl }) {
+  const v = d.venue, s = d.site, pg = d.page, th = s.theme || {}, c = s.content || {};
+  const night = s.template !== "daylight";
+  const accent = /^#[0-9a-f]{6}$/i.test(th.accent || "") ? th.accent : (v.brand_color && /^#[0-9a-f]{6}$/i.test(v.brand_color) ? v.brand_color : "#F27D26");
+  const mode = th.mode === "light" || th.mode === "dark" ? th.mode : night ? "dark" : "light";
+  const name = v.name || "Our place";
+  const hero = pg.image_url || c.hero_image || v.cover_image || (d.gallery[0] && d.gallery[0].url) || "";
+  const place = [v.address, v.city, v.province].filter(Boolean).filter((part, i, arr) => !arr.slice(0, i).some((prev) => String(prev).toLowerCase().includes(String(part).toLowerCase()))).join(", ");
+  const mapsQ = encodeURIComponent([name, v.address, v.city, v.province].filter(Boolean).join(", "));
+  const tel = (v.phone || "").replace(/[^\d+]/g, "");
+  const o = openNow(v.hours, v.timezone);
+  const kind = pg.cta_kind || "join";
+  const ctaHref = kind === "join" ? d.links.join : kind === "order" ? d.links.order : kind === "call" ? (tel ? `tel:${tel}` : null) : kind === "directions" ? (place ? `https://www.google.com/maps/search/?api=1&query=${mapsQ}` : null) : kind === "book" || kind === "link" ? pg.cta_url : null;
+  const ctaLabel = pg.cta_label || { join: "Claim it in the app", order: "Order now", call: "Call us", directions: "Get directions", book: "Book a table", link: "Learn more", none: "" }[kind];
+  const title = `${pg.title} — ${name}`;
+  const desc = pg.headline || pg.offer || `${pg.title} at ${name}${v.city ? ", " + v.city : ""}.`;
+  const ends = pg.ends_at ? new Date(pg.ends_at) : null;
+  const endsText = ends ? ends.toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long", month: "long", day: "numeric" }) : "";
+  const ld = { "@context": "https://schema.org", "@type": "Offer", name: pg.offer || pg.title, description: desc, url: canonical, validThrough: pg.ends_at || undefined, validFrom: pg.starts_at || undefined,
+    offeredBy: { "@type": "LocalBusiness", name, url: siteUrl, telephone: v.phone || undefined, address: place || undefined } };
+  const css = cssFor(night, accent) + `
+.lp{min-height:calc(100vh - 64px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:56px;padding:56px 22px;max-width:1080px;margin:0 auto}
+.lp .img{aspect-ratio:4/5;border-radius:28px;background:var(--bg3) center/cover no-repeat;box-shadow:0 30px 80px var(--shadow)}
+.lp h1{font-size:clamp(36px,5.2vw,62px);line-height:1.04;letter-spacing:-.025em;margin:12px 0 14px}
+.lp .offer{display:inline-block;background:var(--accent);color:var(--onaccent);font-weight:800;font-size:clamp(18px,2.4vw,24px);padding:10px 18px;border-radius:14px;letter-spacing:-.01em}
+.lp p.lead{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:50ch;margin:0 0 26px}
+.lp .code{display:inline-flex;align-items:center;gap:10px;border:2px dashed var(--accent);border-radius:14px;padding:10px 16px;margin:0 0 22px;font-weight:700}.lp .code b{font-size:22px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace}
+.lp .cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.lp .cta .btn.p{font-size:17px;padding:16px 26px}
+.lp .meta{margin-top:26px;color:var(--muted);font-size:14.5px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.lp .gone{background:var(--bg3);border-radius:14px;padding:14px 16px;margin-bottom:18px;font-weight:600}
+.lp .body{color:var(--text);font-size:16.5px;line-height:1.6;max-width:56ch;margin:0 0 22px;white-space:pre-line}
+@media(max-width:820px){.lp{grid-template-columns:1fr;gap:24px;padding:28px 22px 40px}.lp .img{order:-1;aspect-ratio:16/10}}`;
+  return `<!DOCTYPE html>
+<html lang="en" data-mode="${mode}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${esc(canonical)}">
+${preview || d.expired ? '<meta name="robots" content="noindex,nofollow">' : ""}
+<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}">${hero ? `<meta property="og:image" content="${esc(hero)}"><meta name="twitter:image" content="${esc(hero)}">` : ""}<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="${esc(accent)}">
+${v.logo_url ? `<link rel="icon" href="${esc(v.logo_url)}">` : ""}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800${night ? "" : "&family=Fraunces:opsz,wght@9..144,500;9..144,600"}&display=swap" rel="stylesheet">
+<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<script>(function(){try{var s=localStorage.getItem("bc-mode"),m=s==="dark"||s==="light"?s:"${mode}";document.documentElement.setAttribute("data-mode",m)}catch(e){}})()</script>
+<style>${css}</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap"><a class="brand" href="${esc(siteUrl)}">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="">` : ""}${esc(name)}</a><div class="links"><a href="${esc(siteUrl)}#menu">Menu</a><a href="${esc(siteUrl)}#visit">Visit</a></div><div class="right">${ctaHref ? `<a class="btn p" href="${esc(ctaHref)}">${esc(ctaLabel)}</a>` : ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
+<main class="lp">
+  <div>
+    ${d.expired ? `<div class="gone">This offer ended${endsText ? ` on ${esc(endsText)}` : ""}. Here's what's on now:</div>` : d.not_yet ? `<div class="gone">Starts soon — check back${pg.starts_at ? ` on ${esc(new Date(pg.starts_at).toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long", month: "long", day: "numeric" }))}` : ""}.</div>` : ""}
+    ${pg.offer ? `<span class="offer">${esc(pg.offer)}</span>` : `<span class="eyebrow">${esc(name)}</span>`}
+    <h1>${esc(pg.headline || pg.title)}</h1>
+    ${pg.body ? `<p class="body">${esc(pg.body)}</p>` : ""}
+    ${pg.code && !d.expired ? `<div class="code"><span>Show this code</span><b>${esc(pg.code)}</b></div>` : ""}
+    <div class="cta">${ctaHref && !d.expired ? `<a class="btn p" href="${esc(ctaHref)}" onclick="try{navigator.sendBeacon&&fetch('${esc(d.clickUrl || "")}',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':'${esc(d.apikey || "")}'},body:'{\"p_id\":\"${esc(pg.id)}\"}'})}catch(e){}">${esc(ctaLabel)}</a>` : ""}<a class="btn g" href="${esc(siteUrl)}">See the full site</a></div>
+    <div class="meta">${o ? `<span>${o.isOpen ? `Open now · until ${esc(o.close)}` : `Closed now · opens ${esc(o.open)}`}</span>` : ""}${place ? `<span>${esc(place)}</span>` : ""}${v.phone ? `<span>${esc(v.phone)}</span>` : ""}${ends && !d.expired ? `<span>Ends ${esc(endsText)}</span>` : ""}</div>
+  </div>
+  <div class="img" style="${hero ? `background-image:url('${esc(hero)}')` : ""}"></div>
+</main>
+<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div><a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a></div></footer>
+${preview ? '<div class="preview">Preview — not live yet</div>' : ""}
+</body></html>`;
+}
+
 function notFound(res, msg) {
   res.statusCode = 404;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -273,6 +347,7 @@ module.exports = async (req, res) => {
   try {
     const url = new URL(req.url, "https://barchata.com");
     const slug = (url.searchParams.get("slug") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40) || null;
+    const page = (url.searchParams.get("page") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40) || null;
     const preview = url.searchParams.get("preview") || null;
     // Dec 28, 2026: middleware.js passes ?host= for a venue's own domain; the headers are the fallback.
     const host = (url.searchParams.get("host") || String(req.headers["x-forwarded-host"] || req.headers.host || "")).toLowerCase().split(":")[0].replace(/[^a-z0-9.-]/g, "");
@@ -291,6 +366,19 @@ module.exports = async (req, res) => {
     data.menu = data.menu || []; data.specials = data.specials || []; data.gallery = data.gallery || []; data.reviews = data.reviews || []; data.events = data.events || []; data.links = data.links || {};
 
     const canonical = data.site.custom_domain ? `https://${data.site.custom_domain}/` : `https://barchata.com/site/${data.site.slug}`;
+    if (page) {
+      const pr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_page_public`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_page: page, p_preview: preview }) });
+      const pd = pr.ok ? await pr.json() : null;
+      if (!pd || !pd.page) return notFound(res, "That offer isn't here");
+      pd.clickUrl = `${SUPABASE_URL}/rest/v1/rpc/site_page_click`; pd.apikey = ANON;
+      const pageCanonical = (data.site.custom_domain ? `https://${data.site.custom_domain}` : `https://barchata.com/site/${data.site.slug}`) + `/p/${pd.page.slug}`;
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", preview ? "no-store" : "public, s-maxage=60, stale-while-revalidate=600");
+      res.end(renderPage(pd, { canonical: pageCanonical, preview: !!preview && !pd.page.is_live, siteUrl: canonical }));
+      return;
+    }
     const html = render(data, { canonical, preview: !!preview && data.site.status !== "published" });
     res.statusCode = 200;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -303,3 +391,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.render = render;
+module.exports.renderPage = renderPage;

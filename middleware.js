@@ -10,6 +10,8 @@ export default function middleware(request) {
   const dest = new URL("/api/site", url.origin);
   const sub = host.match(/^([a-z0-9-]+)\.barchata\.com$/);
   if (sub) dest.searchParams.set("slug", sub[1]); else dest.searchParams.set("host", host);
+  const pm = url.pathname.match(/^\/p\/([a-z0-9-]{1,40})\/?$/i);
+  if (pm) dest.searchParams.set("page", pm[1].toLowerCase());
   const preview = url.searchParams.get("preview");
   if (preview) dest.searchParams.set("preview", preview);
   return new Response(null, { headers: { "x-middleware-rewrite": dest.toString() } });
