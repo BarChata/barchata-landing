@@ -114,9 +114,13 @@ ${night ? `.hero{min-height:min(88vh,780px);display:flex;align-items:flex-end;co
 .ctas{display:flex;gap:10px;flex-wrap:wrap}
 section{padding:72px 0}section.alt{background:var(--bg2)}
 h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}.sub{color:var(--muted);font-size:17px;max-width:60ch;margin-bottom:34px}
-.specials{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.sp{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px 22px;border-top:3px solid var(--accent)}
-.sp b{font-size:18px;display:block;margin-bottom:4px}.sp small{display:block;color:var(--accent);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}.sp p{color:var(--muted);font-size:15px}
+.offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:24px}
+.of{display:block;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg2);transition:transform .15s}.of:hover{transform:translateY(-2px)}.of .ph{aspect-ratio:16/9;background:var(--bg3) center/cover no-repeat}.of .tx{padding:16px 18px}.of small{display:inline-block;background:var(--accent);color:var(--onaccent);font-weight:800;font-size:12px;padding:4px 9px;border-radius:8px;margin-bottom:10px}.of b{display:block;font-size:18px;line-height:1.25}.of span{display:block;color:var(--muted);font-size:13.5px;margin-top:6px}
+.specials{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:24px}
+.specials:has(.sp:only-child){grid-template-columns:minmax(0,640px)}
+.sp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.sp .day{display:grid;place-items:center;min-width:64px;padding:10px 8px;border-radius:12px;background:var(--accent);color:var(--onaccent);font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-align:center;line-height:1.2}
+.sp b{font-size:18px;display:block;margin-bottom:4px;line-height:1.25}.sp small{display:block;color:var(--muted);font-weight:600;font-size:12.5px;margin-bottom:6px}.sp p{color:var(--muted);font-size:15px}
 .featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:34px}
 .fi{border-radius:18px;overflow:hidden;background:var(--bg2);border:1px solid var(--line)}.fi img{aspect-ratio:4/3;width:100%;object-fit:cover}.fi div{padding:14px 16px;display:flex;justify-content:space-between;gap:10px;font-weight:600}.fi span{color:var(--accent)}
 .menu{columns:3 300px;column-gap:48px;column-fill:balance}.cat{margin:0 0 36px}.cat h3{break-after:avoid;-webkit-column-break-after:avoid}.it{break-inside:avoid;-webkit-column-break-inside:avoid}
@@ -179,7 +183,7 @@ function render(d, { canonical, preview }) {
   if (tel) bar.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
   if (place && on.map) bar.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
 
-  const nav = [on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
+  const nav = [Array.isArray(d.offers) && d.offers.length && ["#offers", "Offers"], on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
     on.gallery && d.gallery.length && ["#gallery", "Photos"], on.reviews && d.reviews.length && ["#reviews", "Reviews"], faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
 
   const ld = {
@@ -201,7 +205,10 @@ function render(d, { canonical, preview }) {
 
   const css = cssFor(night, accent);
 
-  const specialsHtml = on.specials && d.specials.length ? `<section id="specials" class="alt"><div class="wrap"><span class="eyebrow">This week</span><h2>Specials</h2><div class="specials">${d.specials.map((sp) => `<div class="sp"><small>${esc(specialDays(sp.days))}${sp.time_start ? " · " + esc(h12(sp.time_start)) + (sp.time_end ? "–" + esc(h12(sp.time_end)) : "") : ""}</small><b>${esc(sp.title)}</b>${sp.description ? `<p>${esc(sp.description)}</p>` : ""}</div>`).join("")}</div></div></section>` : "";
+  const offers = Array.isArray(d.offers) ? d.offers : [];
+  const base = (canonical || "").replace(/\/$/, "");
+  const offersHtml = offers.length ? `<section id="offers"><div class="wrap"><span class="eyebrow">Right now</span><h2>Offers</h2><div class="offers">${offers.map((p) => `<a class="of" href="${esc(base)}/p/${esc(p.slug)}">${p.image_url ? `<div class="ph" style="background-image:url('${esc(p.image_url)}')"></div>` : ""}<div class="tx">${p.offer ? `<small>${esc(p.offer)}</small>` : ""}<b>${esc(p.headline || p.title)}</b>${p.ends_at ? `<span>Ends ${esc(new Date(p.ends_at).toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", month: "short", day: "numeric" }))}</span>` : `<span>See the offer →</span>`}</div></a>`).join("")}</div></div></section>` : "";
+  const specialsHtml = on.specials && d.specials.length ? `<section id="specials" class="alt"><div class="wrap"><span class="eyebrow">This week</span><h2>Specials</h2><div class="specials">${d.specials.map((sp) => `<div class="sp"><span class="day">${esc(specialDays(sp.days))}</span><div>${sp.time_start ? `<small>${esc(h12(sp.time_start))}${sp.time_end ? "–" + esc(h12(sp.time_end)) : ""}</small>` : ""}<b>${esc(sp.title)}</b>${sp.description ? `<p>${esc(sp.description)}</p>` : ""}</div></div>`).join("")}</div></div></section>` : "";
 
   const menuHtml = on.menu && d.menu.length ? `<section id="menu"><div class="wrap"><span class="eyebrow">Menu</span><h2>${esc(c.menu_title || "What we're serving")}</h2><p class="sub">${esc(c.menu_sub || "Prices before tax. Ask us about allergies — we're happy to help.")}</p>
 ${featured.length ? `<div class="featured">${featured.map((i) => `<div class="fi"><img src="${esc(i.image_url)}" alt="${esc(i.name)}" loading="lazy"><div><span style="color:inherit">${esc(i.name)}</span><span>${money(i.price)}</span></div></div>`).join("")}</div>` : ""}
@@ -252,6 +259,7 @@ ${o ? `<span class="open ${o.isOpen ? "" : "closed"}"><i></i>${o.isOpen ? `Open 
 ${tagline ? `<p>${esc(tagline)}</p>` : about ? `<p>${esc(about.slice(0, 180))}</p>` : ""}
 <div class="ctas">${ctas.slice(0, 2).join("")}</div>
 ${facts.length ? `<div class="facts">${facts.map((f) => f === place ? `<a href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">${ICON.pin}${esc(f)}</a>` : f === v.phone ? `<a href="tel:${esc(tel)}">${ICON.phone}${esc(f)}</a>` : `<span>${ICON.clock}${esc(f)}</span>`).join("")}</div>` : ""}</div>${night ? "" : `<div class="img" style="${hero ? `background-image:url('${esc(hero)}')` : ""}"></div>`}</div></header>
+${offersHtml}
 ${specialsHtml}
 ${about && tagline ? `<section><div class="wrap"><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2><p class="sub" style="margin-bottom:0;font-size:18px;max-width:62ch">${esc(about)}</p></div></section>` : ""}
 ${menuHtml}
@@ -367,6 +375,12 @@ module.exports = async (req, res) => {
     data.menu = data.menu || []; data.specials = data.specials || []; data.gallery = data.gallery || []; data.reviews = data.reviews || []; data.events = data.events || []; data.links = data.links || {};
 
     const canonical = data.site.custom_domain ? `https://${data.site.custom_domain}/` : `https://barchata.com/site/${data.site.slug}`;
+    // Live landing pages show on the site as "Offers" (Dec 28, 2026).
+    try {
+      const orr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_offers_public`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` }, body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host }) });
+      data.offers = orr.ok ? (await orr.json()) || [] : [];
+    } catch { data.offers = []; }
+    data.offers = Array.isArray(data.offers) ? data.offers : [];
     if (page) {
       const pr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_page_public`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
         body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_page: page, p_preview: preview }) });
