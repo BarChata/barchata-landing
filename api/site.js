@@ -92,6 +92,10 @@ function render(d, { canonical, preview }) {
   const title = c.seo_title || `${name} — ${[v.category, v.city].filter(Boolean).join(" in ") || "Menu, hours and rewards"}`;
   const desc = c.seo_description || (tagline ? `${tagline} ` : "") + (about ? about.slice(0, 150) : `${name}${v.city ? " in " + v.city : ""}. Menu, hours, specials and rewards.`);
   const featured = d.menu.flatMap((cat) => (cat.items || []).filter((i) => i.is_featured && i.image_url)).slice(0, 3);
+  // Dec 28, 2026: "what Google reads" — search phrases and FAQs written in Biz (Website → Words → Write it for me).
+  const keywords = String(c.keywords || "").split(",").map((k) => k.trim()).filter(Boolean).slice(0, 12);
+  let faq = [];
+  try { faq = (JSON.parse(c.faq || "[]") || []).filter((f) => f && f.q && f.a).slice(0, 8); } catch { faq = []; }
 
   const ctas = [];
   if (on.order && d.links.order) ctas.push(`<a class="btn p" href="${esc(d.links.order)}">Order online</a>`);
@@ -107,7 +111,7 @@ function render(d, { canonical, preview }) {
   if (place && on.map) bar.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
 
   const nav = [on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
-    on.gallery && d.gallery.length && ["#gallery", "Photos"], on.reviews && d.reviews.length && ["#reviews", "Reviews"], on.hours && ["#visit", "Visit"]].filter(Boolean);
+    on.gallery && d.gallery.length && ["#gallery", "Photos"], on.reviews && d.reviews.length && ["#reviews", "Reviews"], faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
 
   const ld = {
     "@context": "https://schema.org",
@@ -118,6 +122,7 @@ function render(d, { canonical, preview }) {
     openingHoursSpecification: schemaHours(v.hours),
     aggregateRating: v.rating && v.review_count ? { "@type": "AggregateRating", ratingValue: v.rating, reviewCount: v.review_count } : undefined,
     sameAs: [v.instagram_url, v.website].filter(Boolean),
+    keywords: keywords.length ? keywords.join(", ") : undefined,
     servesCuisine: v.cuisine || undefined,
     priceRange: v.price_range || undefined,
     menu: on.menu && d.menu.length ? `${canonical}#menu` : undefined,
@@ -180,6 +185,7 @@ h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}.sub{color:var(--muted);fon
 .events{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.ev{background:var(--bg2);border:1px solid var(--line);border-radius:18px;overflow:hidden}.ev img{aspect-ratio:16/9;object-fit:cover;width:100%}.ev div{padding:16px 18px}.ev small{color:var(--accent);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px}.ev b{display:block;font-size:17px;margin:4px 0 6px}.ev p{color:var(--muted);font-size:14.5px}
 .visit{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}.hours{display:grid;gap:0}.hours div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px}.hours div.today{font-weight:700;color:var(--accent)}.hours span{color:var(--muted)}.hours .today span{color:inherit}
 .info p{margin-bottom:10px;font-size:16px}.info a{border-bottom:1px solid var(--line)}.map{aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--bg3)}.map iframe{width:100%;height:100%;border:0}
+.faq{margin-top:24px;border-top:1px solid var(--line)}.faq details{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;list-style:none;padding:16px 0;font-weight:600;font-size:16.5px;display:flex;justify-content:space-between;gap:16px}.faq summary::-webkit-details-marker{display:none}.faq summary:after{content:"+";color:var(--accent);font-weight:700;font-size:20px;line-height:1}.faq details[open] summary:after{content:"–"}.faq p{color:var(--muted);padding:0 0 16px;font-size:15.5px;max-width:64ch}
 footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-size:14px}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
 footer .pw{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}footer .pw img{width:18px;height:18px}footer .pw b{color:var(--text)}
 .preview{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#F27D26;color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.3)}
@@ -226,6 +232,7 @@ ${v.logo_url ? `<link rel="icon" href="${esc(v.logo_url)}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800${night ? "" : "&family=Fraunces:opsz,wght@9..144,500;9..144,600"}&display=swap" rel="stylesheet">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
+${faq.length ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) })}</script>` : ""}
 <style>${css}</style>
 </head>
 <body class="${bar.length ? "hasbar" : ""}">
@@ -243,6 +250,7 @@ ${menuHtml}
 ${eventsHtml}
 ${galleryHtml}
 ${reviewsHtml}
+${faq.length ? `<section id="faq"${reviewsHtml ? "" : ' class="alt"'}><div class="wrap" style="max-width:820px"><span class="eyebrow">Good to know</span><h2>Questions people ask</h2><div class="faq">${faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></div></section>` : ""}
 ${visitHtml}
 <footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${d.links.join && on.join ? `<a href="${esc(d.links.join)}" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a></div></footer>
 ${bar.length ? `<div class="bar">${bar.join("")}</div>` : ""}
