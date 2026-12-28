@@ -47,9 +47,13 @@ function schemaHours(hours) {
     "@type": "OpeningHoursSpecification", dayOfWeek: r.key[0].toUpperCase() + r.key.slice(1), opens: r.open, closes: r.close,
   }));
 }
+const NUM_DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function specialDays(days) {
   if (!Array.isArray(days) || !days.length || days.length === 7) return "Every day";
-  return days.map((d) => DAY_ABBR[String(d).toLowerCase()] || String(d).slice(0, 2)).join(" · ");
+  const names = days.map((d) => (typeof d === "number" || /^\d$/.test(String(d))) ? NUM_DAY[Number(d) % 7] : (DAY_ABBR[String(d).toLowerCase()] || String(d).slice(0, 3)));
+  if (names.length === 5 && !names.includes("Sat") && !names.includes("Sun")) return "Weekdays";
+  if (names.length === 2 && names.includes("Sat") && names.includes("Sun")) return "Weekends";
+  return names.join(" · ");
 }
 function stars(n) {
   const r = Math.round(Number(n) || 0);
@@ -84,7 +88,7 @@ function render(d, { canonical, preview }) {
   const tagline = c.tagline || v.tagline || "";
   const about = c.about || v.description || "";
   const hero = c.hero_image || v.cover_image || (d.gallery[0] && d.gallery[0].url) || "";
-  const place = [v.address, v.city, v.province].filter(Boolean).join(", ");
+  const place = [v.address, v.city, v.province].filter(Boolean).filter((part, i, arr) => !arr.slice(0, i).some((prev) => String(prev).toLowerCase().includes(String(part).toLowerCase()))).join(", ");
   const mapsQ = encodeURIComponent([name, v.address, v.city, v.province].filter(Boolean).join(", "));
   const tel = (v.phone || "").replace(/[^\d+]/g, "");
   const o = openNow(v.hours, v.timezone);
@@ -169,7 +173,7 @@ ${night ? `.hero{min-height:min(88vh,780px);display:flex;align-items:flex-end;co
 .ctas{display:flex;gap:10px;flex-wrap:wrap}
 section{padding:72px 0}section.alt{background:var(--bg2)}
 h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}.sub{color:var(--muted);font-size:17px;max-width:60ch;margin-bottom:34px}
-.specials{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.specials{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .sp{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px 22px;border-top:3px solid var(--accent)}
 .sp b{font-size:18px;display:block;margin-bottom:4px}.sp small{display:block;color:var(--accent);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}.sp p{color:var(--muted);font-size:15px}
 .featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:34px}
