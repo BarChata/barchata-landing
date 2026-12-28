@@ -1907,7 +1907,7 @@
       (w.note && live ? '<div class="card wait-note">' + esc(w.note) + '</div><div class="gap"></div>' : '') +
       waitPlace(v) +
       (live ? '<button type="button" class="btn ghost" id="waitLeave">Can\'t make it? Leave the ' + (plain ? 'line' : 'list') + '</button>' : '') +
-      '<p class="legal">' + (plain ? 'Line' : 'Waitlist') + ' by BarChata. Your number is only used for this visit\'s updates.</p>' + (live ? '' : appBanner()));
+      '<p class="legal">' + (plain ? 'Line by BarChata.' : 'Waitlist by BarChata. Your number is only used for this visit\'s updates.') + '</p>' + (live ? '' : appBanner()));
     const way = document.getElementById('waitWay');
     if (way) way.onclick = async () => {
       way.disabled = true; way.textContent = 'Telling them…';
@@ -1983,10 +1983,12 @@
       '<div class="field" id="wjEmailF" style="display:none"><label for="wjEmail">Email</label><input id="wjEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@email.com"></div>' +
       '<button type="button" class="linkbtn" id="wjSwap">No mobile? Use email instead</button>' +
       '<div class="field"><label for="wjNote">Anything we should know? <span class="muted">(optional)</span></label><input id="wjNote" maxlength="200" placeholder="' + (L ? 'Same as last time, first visit…' : 'High chair, wheelchair, celebrating…') + '"></div>' +
+      // They keep a customer list (Dec 28, 2026): offers only with a yes, and the box starts empty.
+      (j.keeps ? '<label class="check wait-texts"><input type="checkbox" id="wjOffers"><span><b>Send me offers and news from ' + esc(v.name || 'this business') + '</b> (optional). You can stop anytime.</span></label>' : '') +
       '<p class="err" id="wjErr"></p>' +
       '<button type="submit" class="btn" id="wjGo">' + joinText + '</button>' +
       '</form>' +
-      '<p class="legal">We only use your number or email for updates about this visit.</p>' +
+      '<p class="legal">' + (j.keeps ? esc(v.name || 'This business') + ' keeps your name, contact and visits so they know you next time. <a href="/privacy" target="_blank" rel="noopener">Privacy</a>' : 'We only use your number or email for updates about this visit.') + '</p>' +
       '<div class="gap"></div>' + waitPlace(v));
     const $q = document.getElementById('wjQuote');
     const paint = () => {
@@ -2040,7 +2042,7 @@
       if (!name) { $err.textContent = 'Add your name'; return; }
       if (!phone && !email) { $err.textContent = useEmail ? 'Add your email' : 'Add your mobile number'; return; }
       const btn = document.getElementById('wjGo'); btn.disabled = true; btn.textContent = 'Joining…';
-      const { data: r, error: e2 } = L ? await sb.rpc('wait_join_line', { p_code: code, p_name: name, p_phone: phone || null, p_email: email || null, p_services: picked.services, p_staff: picked.staff, p_note: note || null, p_texts: useEmail || document.getElementById('wjTexts').checked })
+      const { data: r, error: e2 } = L ? await sb.rpc('wait_join_line', { p_code: code, p_name: name, p_phone: phone || null, p_email: email || null, p_services: picked.services, p_staff: picked.staff, p_note: note || null, p_texts: useEmail || document.getElementById('wjTexts').checked, ...(j.keeps ? { p_offers: document.getElementById('wjOffers').checked } : {}) })
         : await sb.rpc('wait_join', { p_code: code, p_name: name, p_size: size, p_phone: phone || null, p_email: email || null, p_note: note || null, p_texts: useEmail || document.getElementById('wjTexts').checked });
       if (e2 || !r) { $err.textContent = (e2 && e2.message) || 'Could not join. Please ' + (L ? 'ask at the counter.' : 'see the host.'); btn.disabled = false; btn.textContent = joinText; return; }
       if (r.existing) toast(L ? 'You were already in the line' : 'You were already on the list');
