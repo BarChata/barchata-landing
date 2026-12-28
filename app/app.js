@@ -1861,6 +1861,11 @@
   const BELL_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/></svg>';
   const CHECK_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
+  // Walk-in line (Dec 28, 2026): every business but food and drink. Same page and server, in words that fit a barber or a clinic.
+  const LINE_PLACE = { barber: 'Chair', salon: 'Station', spa: 'Room', tattoo: 'Station', auto: 'Bay', health: 'Room', pets: 'Table', fun: 'Lane', stays: 'Room', office: 'Desk', gym: 'Room' };
+  const linePlace = (t, w) => String((w && w.place) || LINE_PLACE[t] || 'Spot').toLowerCase();
+  const waitMins = (m) => (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) : ''));
+
   async function viewWaitSpot(code, quiet) {
     if (!quiet) loading();
     const { data: w, error } = await sb.rpc('wait_guest_status', { p_code: code });
@@ -1874,33 +1879,35 @@
     try { localStorage.setItem(WAIT_LAST, JSON.stringify({ code, at: Date.now() })); } catch (e) {}
     const v = w.venue || {};
     const live = w.status === 'waiting' || w.status === 'notified';
-    const party = w.party_size + (w.party_size === 1 ? ' guest' : ' guests');
+    const plain = !!w.plain;
+    const place = linePlace(w.type, w.words);
+    const party = plain ? [w.service, w.staff ? 'with ' + w.staff : ''].filter(Boolean).map(esc).join(' ') : w.party_size + (w.party_size === 1 ? ' guest' : ' guests');
     let main;
     if (w.status === 'notified') {
       const left = Math.max(0, (w.hold_minutes || 10) - minsAgo(w.notified_at));
       main = '<div class="wait-card is-ready"><div class="wait-badge ready">' + BELL_I + '</div>' +
-        '<p class="wait-kicker">' + esc(v.name) + '</p><h1>Your table is ready!</h1>' +
-        '<p class="sub">' + (left > 0 ? 'Please see the host within <b>' + left + ' min</b>.' : 'Please see the host now.') + '</p>' +
+        '<p class="wait-kicker">' + esc(v.name) + '</p><h1>' + (plain ? 'It\'s your turn!' : 'Your table is ready!') + '</h1>' +
+        '<p class="sub">' + (left > 0 ? 'Please ' + (plain ? 'come in' : 'see the host') + ' within <b>' + left + ' min</b>.' : 'Please ' + (plain ? 'come in' : 'see the host') + ' now.') + '</p>' +
         (w.on_my_way ? '<div class="wait-ok">' + CHECK_I + ' They know you\'re on your way</div>' : '<button type="button" class="btn" id="waitWay">I\'m on my way</button>') + '</div>';
     } else if (w.status === 'waiting') {
       const est = w.est_min || 0;
-      main = '<div class="wait-card"><p class="wait-kicker">You\'re on the list at ' + esc(v.name) + '</p>' +
+      main = '<div class="wait-card"><p class="wait-kicker">You\'re ' + (plain ? 'in line' : 'on the list') + ' at ' + esc(v.name) + '</p>' +
         '<div class="wait-big"><span>' + (w.position || 1) + '</span><small>' + (w.position === 1 ? 'You\'re next' : 'in line') + '</small></div>' +
-        '<div class="wait-est">' + CLOCK_I + (est > 0 ? ' About <b>' + est + ' min</b>' : ' <b>Any minute now</b>') + '</div>' +
-        '<p class="muted">' + esc(w.name ? w.name + ' · ' : '') + party + ' · joined at ' + clockTime(w.joined_at) + '</p>' +
-        '<p class="muted wait-hint">We\'ll text you when your table is ready. Keep this page open to watch your place.</p></div>';
+        '<div class="wait-est">' + CLOCK_I + (est > 0 ? ' About <b>' + waitMins(est) + '</b>' : ' <b>Any minute now</b>') + '</div>' +
+        '<p class="muted">' + esc(w.name ? w.name + ' · ' : '') + (party ? party + ' · ' : '') + 'joined at ' + clockTime(w.joined_at) + '</p>' +
+        '<p class="muted wait-hint">' + (plain ? 'We\'ll tell you when it\'s your turn.' : 'We\'ll text you when your table is ready.') + ' Keep this page open to watch your place.</p></div>';
     } else if (w.status === 'seated') {
-      main = '<div class="wait-card is-done"><div class="wait-badge ok">' + CHECK_I + '</div><h1>Enjoy!</h1><p class="sub">You\'re seated' + (w.table ? ' at table ' + esc(w.table) : '') + '.</p></div>';
+      main = '<div class="wait-card is-done"><div class="wait-badge ok">' + CHECK_I + '</div><h1>Enjoy!</h1><p class="sub">' + (plain ? 'You\'re up' + (w.table ? ' at ' + esc(place) + ' ' + esc(w.table) : '') : 'You\'re seated' + (w.table ? ' at table ' + esc(w.table) : '')) + '.</p></div>';
     } else {
-      main = '<div class="wait-card is-done"><div class="wait-badge off">' + CLOCK_I + '</div><h1>You\'re off the list</h1>' +
-        '<p class="sub">' + (w.status === 'left' ? 'You left the waitlist.' : w.status === 'no_show' ? 'We couldn\'t find you when your table was ready, so it went to the next guest.' : 'The host took you off the list.') + '</p>' +
+      main = '<div class="wait-card is-done"><div class="wait-badge off">' + CLOCK_I + '</div><h1>You\'re ' + (plain ? 'out of the line' : 'off the list') + '</h1>' +
+        '<p class="sub">' + (w.status === 'left' ? 'You left the ' + (plain ? 'line.' : 'waitlist.') : w.status === 'no_show' ? (plain ? 'We couldn\'t find you when it was your turn, so we took the next person.' : 'We couldn\'t find you when your table was ready, so it went to the next guest.') : plain ? 'They took you out of the line. Ask at the counter if that\'s a mistake.' : 'The host took you off the list.') + '</p>' +
         (w.rejoin ? '<a class="btn" href="/wl/' + esc(w.rejoin) + '" data-link>Join again</a>' : '') + '</div>';
     }
     render(header() + main + '<div class="gap"></div>' +
       (w.note && live ? '<div class="card wait-note">' + esc(w.note) + '</div><div class="gap"></div>' : '') +
       waitPlace(v) +
-      (live ? '<button type="button" class="btn ghost" id="waitLeave">Can\'t make it? Leave the list</button>' : '') +
-      '<p class="legal">Waitlist by BarChata. Your number is only used for this visit\'s updates.</p>' + (live ? '' : appBanner()));
+      (live ? '<button type="button" class="btn ghost" id="waitLeave">Can\'t make it? Leave the ' + (plain ? 'line' : 'list') + '</button>' : '') +
+      '<p class="legal">' + (plain ? 'Line' : 'Waitlist') + ' by BarChata. Your number is only used for this visit\'s updates.</p>' + (live ? '' : appBanner()));
     const way = document.getElementById('waitWay');
     if (way) way.onclick = async () => {
       way.disabled = true; way.textContent = 'Telling them…';
@@ -1910,7 +1917,7 @@
     };
     const leave = document.getElementById('waitLeave');
     if (leave) leave.onclick = async () => {
-      if (!confirm('Leave the waitlist at ' + (v.name || 'this place') + '?')) return;
+      if (!confirm('Leave the ' + (plain ? 'line' : 'waitlist') + ' at ' + (v.name || 'this place') + '?')) return;
       leave.disabled = true;
       const { error: e3 } = await sb.rpc('wait_guest_action', { p_code: code, p_action: 'leave' });
       if (e3) { toast(e3.message || 'Try again'); leave.disabled = false; return; }
@@ -1921,7 +1928,7 @@
       try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {}
     }
     viewWaitSpot._last = w.status;
-    document.title = w.status === 'notified' ? 'Your table is ready! · ' + (v.name || 'BarChata') : (v.name ? v.name + ' waitlist' : 'BarChata');
+    document.title = w.status === 'notified' ? (plain ? 'It\'s your turn! · ' : 'Your table is ready! · ') + (v.name || 'BarChata') : (v.name ? v.name + (plain ? ' line' : ' waitlist') : 'BarChata');
     stopWaitTimer();
     if (live) waitTimer = setInterval(() => { if (document.visibilityState === 'visible') viewWaitSpot(code, true); }, 20000);
   }
@@ -1943,11 +1950,18 @@
         if (w && (w.status === 'waiting' || w.status === 'notified') && w.venue && w.venue.name === v.name) { go('/w/' + last.code); return; }
       }
     } catch (e) {}
+    const L = j.line || null; // a walk-in line: what they'd like instead of how many people
     if (!j.open) {
       render(header() + '<div class="center"><div class="wait-badge off">' + CLOCK_I + '</div><h1>' + esc(v.name || 'Waitlist') + '</h1>' +
-        '<p class="sub">' + (j.self_join ? 'The waitlist is closed right now.' : 'This place takes names at the host stand.') + ' Please see the host.</p></div>' + waitPlace(v));
+        '<p class="sub">' + (L ? (j.self_join ? 'The line is closed right now.' : 'This place takes names in person.') + ' Please ask at the counter.' : (j.self_join ? 'The waitlist is closed right now.' : 'This place takes names at the host stand.') + ' Please see the host.') + '</p></div>' + waitPlace(v));
       return;
     }
+    const picked = { services: [], staff: null };
+    const svcHtml = L && L.services.length ? '<div class="field"><label>What would you like?</label><div class="line-svcs" id="wjSvcs">' + L.services.map((s) =>
+      '<button type="button" data-id="' + esc(s.id) + '" aria-pressed="false"><b>' + esc(s.name) + '</b><small>' + [s.minutes ? waitMins(s.minutes) : '', s.price_cents ? '$' + (s.price_cents / 100).toFixed(s.price_cents % 100 ? 2 : 0) : ''].filter(Boolean).join(' · ') + '</small></button>').join('') + '</div></div>' : '';
+    const staffHtml = L && L.staff.length > 1 ? '<div class="field"><label>Who with?</label><div class="line-svcs is-people" id="wjStaff"><button type="button" class="on" data-id="" aria-pressed="true"><b>Anyone</b><small>' + (L.any ? waitMins(L.any) : 'No wait') + '</small></button>' +
+      L.staff.map((s) => '<button type="button" data-id="' + esc(s.id) + '" aria-pressed="false"><b>' + esc(s.name) + '</b><small>' + (s.est ? waitMins(s.est) : 'No wait') + '</small></button>').join('') + '</div></div>' : '';
+    const joinText = L ? 'Join the line' : 'Join the waitlist';
     const maxP = Math.max(1, Math.min(50, j.max_party || 8));
     const quote = (n) => (n <= 2 ? j.quotes['2'] : n <= 4 ? j.quotes['4'] : j.quotes['6']);
     let size = Math.min(2, maxP);
@@ -1955,32 +1969,53 @@
     const sizes = [];
     for (let i = 1; i <= Math.min(maxP, 12); i++) sizes.push(i);
     render(header() +
-      '<p class="wait-kicker">' + esc(v.name) + '</p><h1>Join the waitlist</h1>' +
+      '<p class="wait-kicker">' + esc(v.name) + '</p><h1>' + joinText + '</h1>' +
       '<p class="sub" id="wjQuote"></p><div class="gap"></div>' +
       (j.note ? '<div class="card wait-note">' + esc(j.note) + '</div><div class="gap"></div>' : '') +
       '<form class="stack" id="wjForm" novalidate>' +
       '<div class="field"><label for="wjName">Your name</label><input id="wjName" autocomplete="given-name" maxlength="60" required></div>' +
-      '<div class="field"><label>How many people?</label><div class="wait-sizes" id="wjSizes">' +
+      (L ? svcHtml + staffHtml : '<div class="field"><label>How many people?</label><div class="wait-sizes" id="wjSizes">' +
         sizes.map((n) => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') +
-        (maxP > 12 ? '<button type="button" data-more="1">13+</button>' : '') + '</div></div>' +
+        (maxP > 12 ? '<button type="button" data-more="1">13+</button>' : '') + '</div></div>') +
       '<div class="field" id="wjPhoneF"><label for="wjPhone">Mobile number</label><input id="wjPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="416 555 0199"><span class="muted">Canada or US numbers.</span>' +
-      '<label class="check wait-texts"><input type="checkbox" id="wjTexts"><span><b>Text me when my table is ready</b> (optional). I agree to get texts from BarChata about this visit to ' + esc(v.name || 'this business') + ', usually up to 4. Message and data rates may apply. Reply STOP to stop, HELP for help. <a href="/terms#texts" target="_blank" rel="noopener">Terms</a> · <a href="/privacy#texts" target="_blank" rel="noopener">Privacy</a></span></label>' +
-      '<span class="muted" id="wjNoTexts">Without texts, keep your spot page open. It tells you when your table is ready.</span></div>' +
+      '<label class="check wait-texts"><input type="checkbox" id="wjTexts"><span><b>Text me when ' + (L ? 'it\'s my turn' : 'my table is ready') + '</b> (optional). I agree to get texts from BarChata about this visit to ' + esc(v.name || 'this business') + ', usually up to 4. Message and data rates may apply. Reply STOP to stop, HELP for help. <a href="/terms#texts" target="_blank" rel="noopener">Terms</a> · <a href="/privacy#texts" target="_blank" rel="noopener">Privacy</a></span></label>' +
+      '<span class="muted" id="wjNoTexts">Without texts, keep your spot page open. It tells you when ' + (L ? 'it\'s your turn' : 'your table is ready') + '.</span></div>' +
       '<div class="field" id="wjEmailF" style="display:none"><label for="wjEmail">Email</label><input id="wjEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@email.com"></div>' +
       '<button type="button" class="linkbtn" id="wjSwap">No mobile? Use email instead</button>' +
-      '<div class="field"><label for="wjNote">Anything we should know? <span class="muted">(optional)</span></label><input id="wjNote" maxlength="200" placeholder="High chair, wheelchair, celebrating…"></div>' +
+      '<div class="field"><label for="wjNote">Anything we should know? <span class="muted">(optional)</span></label><input id="wjNote" maxlength="200" placeholder="' + (L ? 'Same as last time, first visit…' : 'High chair, wheelchair, celebrating…') + '"></div>' +
       '<p class="err" id="wjErr"></p>' +
-      '<button type="submit" class="btn" id="wjGo">Join the waitlist</button>' +
+      '<button type="submit" class="btn" id="wjGo">' + joinText + '</button>' +
       '</form>' +
       '<p class="legal">We only use your number or email for updates about this visit.</p>' +
       '<div class="gap"></div>' + waitPlace(v));
     const $q = document.getElementById('wjQuote');
     const paint = () => {
+      if (L) {
+        const one = L.staff.find((s) => s.id === picked.staff);
+        const m = one ? one.est : L.any;
+        $q.innerHTML = (j.waiting ? j.waiting + ' waiting · ' : '') + (m > 0 ? 'about <b>' + waitMins(m) + '</b>' + (one ? ' for ' + esc(one.name) : '') : '<b>little or no wait</b> right now');
+        return;
+      }
       document.querySelectorAll('#wjSizes button').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === size || (b.dataset.more && size > 12)));
       const m = quote(size);
       $q.innerHTML = (j.waiting ? j.waiting + (j.waiting === 1 ? ' party' : ' parties') + ' waiting · ' : '') + (m > 0 ? 'about <b>' + m + ' min</b> for ' + size : '<b>little or no wait</b> right now');
     };
-    document.getElementById('wjSizes').onclick = (e) => {
+    if (L) {
+      const svcs = document.getElementById('wjSvcs'), staff = document.getElementById('wjStaff');
+      if (svcs) svcs.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const has = picked.services.includes(b.dataset.id);
+        if (!has && picked.services.length >= 6) { toast('Up to 6. Tell them the rest when you arrive.'); return; }
+        picked.services = has ? picked.services.filter((x) => x !== b.dataset.id) : picked.services.concat(b.dataset.id);
+        b.classList.toggle('on', !has); b.setAttribute('aria-pressed', String(!has));
+      };
+      if (staff) staff.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        picked.staff = b.dataset.id || null;
+        staff.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+        paint();
+      };
+    } else document.getElementById('wjSizes').onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.more) { const n = parseInt(prompt('How many people? (up to ' + maxP + ')', '13') || '', 10); if (n >= 1 && n <= maxP) size = n; else if (n > maxP) { toast('For more than ' + maxP + ', please see the host'); } }
       else size = Number(b.dataset.n);
@@ -2005,9 +2040,10 @@
       if (!name) { $err.textContent = 'Add your name'; return; }
       if (!phone && !email) { $err.textContent = useEmail ? 'Add your email' : 'Add your mobile number'; return; }
       const btn = document.getElementById('wjGo'); btn.disabled = true; btn.textContent = 'Joining…';
-      const { data: r, error: e2 } = await sb.rpc('wait_join', { p_code: code, p_name: name, p_size: size, p_phone: phone || null, p_email: email || null, p_note: note || null, p_texts: useEmail || document.getElementById('wjTexts').checked });
-      if (e2 || !r) { $err.textContent = (e2 && e2.message) || 'Could not join. Please see the host.'; btn.disabled = false; btn.textContent = 'Join the waitlist'; return; }
-      if (r.existing) toast('You were already on the list');
+      const { data: r, error: e2 } = L ? await sb.rpc('wait_join_line', { p_code: code, p_name: name, p_phone: phone || null, p_email: email || null, p_services: picked.services, p_staff: picked.staff, p_note: note || null, p_texts: useEmail || document.getElementById('wjTexts').checked })
+        : await sb.rpc('wait_join', { p_code: code, p_name: name, p_size: size, p_phone: phone || null, p_email: email || null, p_note: note || null, p_texts: useEmail || document.getElementById('wjTexts').checked });
+      if (e2 || !r) { $err.textContent = (e2 && e2.message) || 'Could not join. Please ' + (L ? 'ask at the counter.' : 'see the host.'); btn.disabled = false; btn.textContent = joinText; return; }
+      if (r.existing) toast(L ? 'You were already in the line' : 'You were already on the list');
       go('/w/' + r.code);
     };
   }
