@@ -75,6 +75,10 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap-sites.xml",
+      "destination": "/api/sites-sitemap"
+    },
+    {
       "source": "/site/:slug",
       "destination": "/api/site?slug=:slug"
     },
@@ -188,6 +192,10 @@
   ],
   "functions": {
     "api/site.js": {
+      "includeFiles": "app/config.js",
+      "maxDuration": 10
+    },
+    "api/sites-sitemap.js": {
       "includeFiles": "app/config.js",
       "maxDuration": 10
     }

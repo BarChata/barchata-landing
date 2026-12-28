@@ -5,3 +5,4 @@ Disallow: /index-backup
 Disallow: /_to_delete/
 
 Sitemap: https://www.barchata.com/sitemap.xml
+Sitemap: https://barchata.com/sitemap-sites.xml
