@@ -117,6 +117,9 @@ const PRESETS = {
   studio:   { name: "Studio",    layout: "gallery",   font: "grotesk",   palette: "slate",    shape: "sharp", accent: "#1D4ED8" },
   midnight: { name: "Midnight",  layout: "bold",      font: "modern",    palette: "midnight", shape: "round", accent: "#F27D26" },
 };
+// How the menu shows item photos (added in Biz → Menu): auto = small photo beside items that have one · cards = big photo
+// cards first, then the rest as a list · list = words only. Photos open larger when tapped.
+const MENU_STYLES = ["auto", "cards", "list"];
 const DEFAULT_ORDER = ["offers", "specials", "about", "blocks", "menu", "events", "gallery", "reviews", "faq", "visit"];
 const hex = (h, fb) => (/^#[0-9a-f]{6}$/i.test(h || "") ? h : fb);
 // Pick white or near-black text for a button on the accent (WCAG-ish luminance).
@@ -138,7 +141,8 @@ function tokens(s, v) {
   const mode = th.mode === "light" || th.mode === "dark" ? th.mode : pal.mode;
   const autoMode = th.mode === "auto";
   const order = Array.isArray(th.order) && th.order.length ? th.order.filter((k) => DEFAULT_ORDER.includes(k)).concat(DEFAULT_ORDER.filter((k) => !th.order.includes(k))) : DEFAULT_ORDER;
-  return { layout, font, palette, shape, accent, mode, autoMode, order, F: FONTS[font], P: pal, S: SHAPES[shape], preset };
+  const menuStyle = MENU_STYLES.includes(th.menu) ? th.menu : "auto";
+  return { menuStyle, layout, font, palette, shape, accent, mode, autoMode, order, F: FONTS[font], P: pal, S: SHAPES[shape], preset };
 }
 function fontLink(t) { return `<link href="https://fonts.googleapis.com/css2?${t.F.gf}&display=swap" rel="stylesheet">`; }
 
@@ -212,6 +216,14 @@ h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}${layout === "bold" ? "h2{f
 .it{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;border-bottom:1px dashed var(--line)}.it:last-child{border-bottom:0}
 .it b{font-weight:600;font-size:16px}.it em{font-style:normal;font-weight:700;white-space:nowrap}.it p{grid-column:1 / -1;color:var(--muted);font-size:14px;margin-top:-2px}
 ${layout === "bold" ? ".menu{columns:2 360px}.it b{font-size:18px}.it em{font-size:17px}" : ""}
+.it.ph{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:14px}.it.ph .th{grid-row:1 / span 2;align-self:start}.it.ph p{grid-column:2 / -1}.it.ph:not(:has(p)) b,.it.ph:not(:has(p)) em{align-self:center;grid-row:1 / span 2}
+.th{display:block;padding:0;border:0;background:var(--bg3);border-radius:var(--rs);overflow:hidden;cursor:zoom-in;width:64px;height:64px}.th img{width:100%;height:100%;object-fit:cover}.th:focus-visible,.mc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mcards .cat{margin:0 0 44px}.mcards .cat h3{margin-bottom:16px}.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.mc{display:flex;flex-direction:column;text-align:left;padding:0;font:inherit;color:inherit;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:zoom-in;min-width:0}section.alt .mc{background:var(--bg)}.mc img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--bg3)}.mc>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 16px}.mc b{font-size:16.5px;font-weight:600;overflow-wrap:anywhere}.mc em{font-style:normal;font-weight:700}.mc small{grid-column:1 / -1;color:var(--muted);font-size:14px;line-height:1.45}
+.mrest{columns:2 300px;column-gap:48px;margin-top:10px}.mgrid + .mrest{margin-top:16px}
+.mix{display:grid;grid-template-columns:var(--pw) minmax(0,1fr);gap:0 40px;align-items:start}.mix .mrest{columns:auto;margin-top:-12px}@media(max-width:820px){.mix{display:block}.mix .mrest{margin-top:8px}}
+.lb{border:0;padding:0;margin:auto;background:var(--bg2);color:var(--text);border-radius:var(--r);overflow:hidden;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px)}.lb::backdrop{background:rgba(0,0,0,.78)}.lb img{width:100%;max-height:62vh;object-fit:cover}.lb div{padding:18px 20px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}.lb b{font-size:20px;font-family:${F.head};overflow-wrap:anywhere}.lb em{font-style:normal;font-weight:700;font-size:18px}.lb p{grid-column:1 / -1;color:var(--muted)}.lb p:empty,.lb em:empty{display:none}.lb button{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+@media(max-width:520px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mc>span{grid-template-columns:minmax(0,1fr);padding:11px 12px}.mc b{font-size:15px}.mc small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.gallery img{aspect-ratio:1;object-fit:cover;border-radius:var(--rs);width:100%}.gallery img:first-child{grid-column:span 2;grid-row:span 2}
 .reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .rv{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:22px}.rv .st{color:var(--accent);letter-spacing:2px;font-size:14px;margin-bottom:10px}.rv p{font-size:15.5px;margin-bottom:12px}.rv small{color:var(--muted)}
@@ -248,7 +260,8 @@ function render(d, { canonical, preview, designing }) {
   const facts = [place || "", v.phone || "", todayRow ? (todayRow.closed ? "Closed today" : `Today ${todayRow.text}`) : ""].filter(Boolean);
   const title = c.seo_title || `${name} — ${[v.category, v.city].filter(Boolean).join(" in ") || "Menu, hours and rewards"}`;
   const desc = c.seo_description || (tagline ? `${tagline} ` : "") + (about ? about.slice(0, 150) : `${name}${v.city ? " in " + v.city : ""}. Menu, hours, specials and rewards.`);
-  const featured = d.menu.flatMap((cat) => (cat.items || []).filter((i) => i.is_featured && i.image_url)).slice(0, 3);
+  const featured = T.menuStyle === "auto" ? d.menu.flatMap((cat) => (cat.items || []).filter((i) => i.is_featured && i.image_url)).slice(0, 3) : [];
+  if (featured.length < 3) featured.length = 0; // a strip of one or two leaves a hole; those photos still show in the list
   // Dec 28, 2026: "what Google reads" — search phrases and FAQs written in Biz (Website → Words → Write it for me).
   const keywords = String(c.keywords || "").split(",").map((k) => k.trim()).filter(Boolean).slice(0, 12);
   let faq = [];
@@ -285,7 +298,7 @@ function render(d, { canonical, preview, designing }) {
     priceRange: v.price_range || undefined,
     menu: on.menu && d.menu.length ? `${canonical}#menu` : undefined,
     potentialAction: on.order && d.links.order ? { "@type": "OrderAction", target: d.links.order, deliveryMethod: "http://purl.org/goodrelations/v1#DeliveryModePickUp" } : undefined,
-    hasMenu: on.menu && d.menu.length ? { "@type": "Menu", hasMenuSection: d.menu.map((cat) => ({ "@type": "MenuSection", name: cat.name, hasMenuItem: (cat.items || []).map((i) => ({ "@type": "MenuItem", name: i.name, description: i.description || undefined, offers: i.price != null ? { "@type": "Offer", price: i.price, priceCurrency: v.country === "US" ? "USD" : v.country === "MX" ? "MXN" : "CAD" } : undefined })) })) } : undefined,
+    hasMenu: on.menu && d.menu.length ? { "@type": "Menu", hasMenuSection: d.menu.map((cat) => ({ "@type": "MenuSection", name: cat.name, hasMenuItem: (cat.items || []).map((i) => ({ "@type": "MenuItem", name: i.name, description: i.description || undefined, image: i.image_url || undefined, offers: i.price != null ? { "@type": "Offer", price: i.price, priceCurrency: v.country === "US" ? "USD" : v.country === "MX" ? "MXN" : "CAD" } : undefined })) })) } : undefined,
   };
 
   const css = cssFor(T);
@@ -300,9 +313,19 @@ function render(d, { canonical, preview, designing }) {
   const offersHtml = offers.length ? `<section id="offers"><div class="wrap"><span class="eyebrow">Right now</span><h2>Offers</h2><div class="offers">${offers.map((p) => `<a class="of" href="${esc(base)}/p/${esc(p.slug)}">${p.image_url ? `<div class="ph" style="background-image:url('${cssu(p.image_url)}')"></div>` : ""}<div class="tx">${p.offer ? `<small>${esc(p.offer)}</small>` : ""}<b>${esc(p.headline || p.title)}</b>${p.ends_at ? `<span>Ends ${esc(new Date(p.ends_at).toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", month: "short", day: "numeric" }))}</span>` : `<span>See the offer →</span>`}</div></a>`).join("")}</div></div></section>` : "";
   const specialsHtml = on.specials && d.specials.length ? `<section id="specials"><div class="wrap"><span class="eyebrow">This week</span><h2>Specials</h2><div class="specials">${d.specials.map((sp) => `<div class="sp"><span class="day">${esc(specialDays(sp.days))}</span><div>${sp.time_start ? `<small>${esc(h12(sp.time_start))}${sp.time_end ? "–" + esc(h12(sp.time_end)) : ""}</small>` : ""}<b>${esc(sp.title)}</b>${sp.description ? `<p>${esc(sp.description)}</p>` : ""}</div></div>`).join("")}</div></div></section>` : "";
 
+  // One menu item. A photo that fails to load removes itself, so a dead link never leaves a grey box.
+  const zoom = (i) => `data-lb data-img="${esc(i.image_url)}" data-name="${esc(i.name)}" data-price="${esc(money(i.price))}" data-desc="${esc(i.description || "")}" aria-label="See a photo of ${esc(i.name)}"`;
+  const row = (i, photo) => `<div class="it${photo ? " ph" : ""}">${photo ? `<button type="button" class="th" ${zoom(i)}><img src="${esc(i.image_url)}" alt="${esc(i.name)}" loading="lazy" onerror="var r=this.closest('.it');this.parentNode.remove();r.classList.remove('ph')"></button>` : ""}<b>${esc(i.name)}</b><em>${money(i.price)}</em>${i.description ? `<p>${esc(i.description)}</p>` : ""}</div>`;
+  const card = (i) => `<button type="button" class="mc" ${zoom(i)}><img src="${esc(i.image_url)}" alt="${esc(i.name)}" loading="lazy" onerror="this.parentNode.style.alignSelf='start';this.remove()"><span><b>${esc(i.name)}</b><em>${money(i.price)}</em>${i.description ? `<small>${esc(i.description)}</small>` : ""}</span></button>`;
+  const menuPhotos = T.menuStyle !== "list" && d.menu.some((cat) => (cat.items || []).some((i) => i.image_url));
+  const menuBody = T.menuStyle === "cards" && menuPhotos
+    ? `<div class="mcards">${d.menu.map((cat) => { const all = cat.items || [], pics = all.filter((i) => i.image_url), rest = all.filter((i) => !i.image_url); const few = pics.length > 0 && pics.length < 3 && rest.length > 0; return `<div class="cat"><h3>${esc(cat.name)}</h3><div${few ? ` class="mix" style="--pw:${pics.length * 252}px"` : ""}>${pics.length ? `<div class="mgrid">${pics.map(card).join("")}</div>` : ""}${rest.length ? `<div class="mrest">${rest.map((i) => row(i, false)).join("")}</div>` : ""}</div></div>`; }).join("")}</div>`
+    : `<div class="menu">${d.menu.map((cat) => `<div class="cat"><h3>${esc(cat.name)}</h3>${(cat.items || []).map((i) => row(i, menuPhotos && !!i.image_url)).join("")}</div>`).join("")}</div>`;
+  const lightbox = menuPhotos ? `<dialog class="lb" id="lb" aria-label="Menu photo"><button type="button" aria-label="Close">×</button><img alt=""><div><b></b><em></em><p></p></div></dialog><script>(function(){var d=document.getElementById("lb");if(!d||!d.showModal)return;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-lb]");if(b){var s=b.dataset,i=d.querySelector("img");i.src=s.img;i.alt=s.name;d.querySelector("b").textContent=s.name;d.querySelector("em").textContent=s.price;d.querySelector("p").textContent=s.desc;d.showModal();return}if(d.open&&(e.target===d||e.target.closest(".lb button")))d.close()})})()</script>` : "";
   const menuHtml = on.menu && d.menu.length ? `<section id="menu"><div class="wrap"><span class="eyebrow">Menu</span><h2>${esc(c.menu_title || "What we're serving")}</h2><p class="sub">${esc(c.menu_sub || "Prices before tax. Ask us about allergies — we're happy to help.")}</p>
 ${featured.length ? `<div class="featured">${featured.map((i) => `<div class="fi"><img src="${esc(i.image_url)}" alt="${esc(i.name)}" loading="lazy"><div><span style="color:inherit">${esc(i.name)}</span><span>${money(i.price)}</span></div></div>`).join("")}</div>` : ""}
-<div class="menu">${d.menu.map((cat) => `<div class="cat"><h3>${esc(cat.name)}</h3>${(cat.items || []).map((i) => `<div class="it"><b>${esc(i.name)}</b><em>${money(i.price)}</em>${i.description ? `<p>${esc(i.description)}</p>` : ""}</div>`).join("")}</div>`).join("")}</div>
+${menuBody}
+${menuPhotos && d.menu.some((cat) => (cat.items || []).some((i) => /\/assets\/drinks\//.test(i.image_url || ""))) ? `<p style="color:var(--muted);font-size:13px;margin-top:18px">Some drink photos are samples. Yours may look different.</p>` : ""}
 ${d.links.order && on.order ? `<div style="margin-top:34px"><a class="btn p" href="${esc(d.links.order)}">Order for pickup</a></div>` : ""}</div></section>` : "";
 
   const eventsHtml = on.events && d.events.length ? `<section id="events"><div class="wrap"><span class="eyebrow">Coming up</span><h2>Events</h2><div class="events">${d.events.map((e) => { const dt = e.starts_at ? new Date(e.starts_at) : null; const when = dt ? dt.toLocaleString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; return `<div class="ev">${e.image_url ? `<img src="${esc(e.image_url)}" alt="" loading="lazy">` : ""}<div><small>${esc(when)}</small><b>${esc(e.title)}</b>${e.description ? `<p>${esc(String(e.description).slice(0, 140))}</p>` : ""}${e.ticket_url ? `<p style="margin-top:10px"><a class="btn g" style="padding:9px 14px;font-size:14px" href="${href(e.ticket_url)}">Tickets</a></p>` : ""}</div></div>`; }).join("")}</div></div></section>` : "";
@@ -365,6 +388,7 @@ ${(() => {
   return T.order.map((k) => parts[k] || "").filter(Boolean).join("\n").replace(/<section id="/g, () => `<section${i++ % 2 ? ' class="alt"' : ""} id="`);
 })()}
 <footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${d.links.join && on.join ? `<a href="${esc(d.links.join)}" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)} →</a>` : ""}</div></footer>
+${on.menu ? lightbox : ""}
 ${bar.length ? `<div class="bar">${bar.join("")}</div>` : ""}
 ${preview && !designing ? '<div class="preview">Preview — not published yet</div>' : ""}
 ${preview ? "" : `<script>(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var b=JSON.stringify(${JSON.stringify(d.site.custom_domain ? { p_host: d.site.custom_domain } : { p_slug: s.slug })});fetch("${SUPABASE_URL}/rest/v1/rpc/site_hit",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","apikey":"${ANON}","Authorization":"Bearer ${ANON}"},body:b}).catch(function(){})}catch(e){}})()</script>`}
