@@ -50,10 +50,10 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 .top{display:flex;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:12px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;letter-spacing:-.02em}.brand img{width:32px;height:32px;object-fit:contain}.brand i{font-style:normal;color:var(--accent-b,#F27D26)}
 .lookb{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:56px;align-items:center;padding-top:20px;padding-bottom:36px}
-.who{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:6px 14px 6px 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;margin-bottom:20px}
+main.w{flex:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:56px;align-items:center;padding-top:34px;padding-bottom:36px}
+.who{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:6px 14px 6px 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;margin-bottom:22px}
+.kind{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:10px}
 .who span{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent) center/cover;color:var(--on);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;overflow:hidden}
-.who span img{width:18px;height:18px}
 .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 h1{font-size:clamp(34px,5vw,58px);font-weight:800;letter-spacing:-.035em;line-height:1.04;text-wrap:balance;overflow-wrap:break-word;margin-bottom:16px}
 .sub{font-size:18px;color:var(--text-2);max-width:32em;margin-bottom:26px}
@@ -87,7 +87,7 @@ footer{border-top:1px solid var(--line);font-size:13.5px;color:var(--text-2)}
 footer .w{display:flex;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;padding-top:18px;padding-bottom:22px}
 footer nav{display:flex;gap:20px}footer a:hover{color:var(--text)}
 @media(max-width:860px){
-main{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:10px;padding-bottom:0;align-items:start}
+main.w{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:30px;padding-bottom:0;align-items:start}
 .act{gap:14px}.act .btn{width:100%}.stores{width:100%}.stores a{flex:0 1 auto}
 .steps{margin-top:26px;padding-top:20px}
 .phone-wrap{height:330px;overflow:hidden;align-items:flex-start;padding-top:8px}.phone{--w:min(270px,74vw)}
@@ -103,7 +103,8 @@ main{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:10px;padding-botto
 </header>
 <main class="w">
   <div>
-    <div class="who"><span id="logo"><img src="/assets/barchata-mark-white.png" alt=""></span><b id="kind">BarChata</b></div>
+    <div class="who" id="biz" hidden><span id="logo"></span><b id="name"></b></div>
+    <p class="kind" id="kind"></p>
     <h1 id="title">Open in BarChata</h1>
     <p class="sub" id="sub">Loyalty, events and check-ins at the places near you.</p>
     <div class="qr" id="qr" hidden><div></div><div><b>Scan with your phone</b><p>It opens the app. If you don't have it yet, you can get it from the same page.</p></div></div>
@@ -177,7 +178,7 @@ main{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:10px;padding-botto
     title.textContent = 'A post on BarChata';
     sub.textContent   = 'Open the app to see the post and join the conversation.';
   } else if (head === 'venue') {
-    kind.textContent  = 'On BarChata';
+    kind.textContent  = '';
     title.textContent = 'See this place on BarChata';
     sub.textContent   = 'Check in, earn Hearts and see what is on.';
     if (/^[0-9a-f-]{36}$/i.test(value)) business(value);
@@ -220,7 +221,7 @@ main{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:10px;padding-botto
     }) : plain()).catch(function () { /* the general wording stays */ });
   }
   function show(v, color, share) {
-    kind.textContent = v.name;
+    kind.hidden = true; $('name').textContent = v.name; $('biz').hidden = false;
     var l = $('logo'); l.textContent = v.logo_url && /^https:\/\//.test(v.logo_url) ? '' : v.name.charAt(0).toUpperCase();
     if (!l.textContent) l.style.backgroundImage = 'url(' + JSON.stringify(v.logo_url) + ')';
     if (share) {

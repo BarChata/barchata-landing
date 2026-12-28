@@ -134,6 +134,17 @@ function onColor(h) {
   const L = [r, g, b].map((c) => { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); });
   return (.2126 * L[0] + .7152 * L[1] + .0722 * L[2]) > .5 ? "#111111" : "#FFFFFF";
 }
+// ---- The business's own brand, top left (Dec 28, 2026). A wide logo already carries the name, so the name steps aside;
+// no logo, or one that won't load, shows the first letter on the business's colour. Never an empty corner.
+const letter = (name) => (String(name || "").match(/[\p{L}\p{N}]/u) || ["•"])[0].toUpperCase();
+function brandLink(v, name, href) {
+  return `<a class="brand" href="${href}" aria-label="${esc(name)}">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="" onload="if(this.naturalWidth>this.naturalHeight*1.8)this.parentNode.classList.add('wide')" onerror="this.nextElementSibling.hidden=false;this.remove()">` : ""}<i class="mono"${v.logo_url ? " hidden" : ""} aria-hidden="true">${esc(letter(name))}</i><span>${esc(name)}</span></a>`;
+}
+function favicon(v, name, accent) {
+  if (v.logo_url) return `<link rel="icon" href="${esc(v.logo_url)}">`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${accent}"/><text x="32" y="45" font-family="Arial,sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="${onColor(accent)}">${esc(letter(name))}</text></svg>`;
+  return `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(svg)}">`;
+}
 // ---- Live feed (Dec 28, 2026): reviews, photos and stories guests share in BarChata Social. Off until the business turns it on.
 const F_ICON = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg>',
@@ -255,8 +266,8 @@ h1,h2,h3,.lp h1{font-family:${F.head};font-weight:${F.hw};letter-spacing:${F.ls 
 .ann{background:var(--accent);color:var(--onaccent);text-align:center;font-weight:700;font-size:14px;padding:9px 16px}
 .nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;font-family:${F.head}${F.upper ? ";text-transform:uppercase;letter-spacing:.02em" : ""}}.brand img{width:34px;height:34px;border-radius:var(--rs);object-fit:cover}
-.brand{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand img{flex:none}.nav .right{flex:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;font-family:${F.head}${F.upper ? ";text-transform:uppercase;letter-spacing:.02em" : ""}}.brand img{height:42px;width:auto;max-width:min(190px,40vw);border-radius:min(var(--rs),10px);object-fit:contain}.brand .mono{flex:none;width:40px;height:40px;border-radius:var(--rs);background:var(--accent);color:var(--onaccent);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;font-weight:800;letter-spacing:0}.brand .mono[hidden]{display:none}.brand.wide span{display:none}
+.brand{min-width:0;white-space:nowrap}.brand span{min-width:0;overflow:hidden;text-overflow:ellipsis}.brand img{flex:none}.nav .right{flex:none}
 .links{display:flex;gap:20px;font-size:14.5px;color:var(--muted);white-space:nowrap}.links a:hover{color:var(--text)}
 .nav .right{display:flex;align-items:center;gap:10px}.nav .btn{padding:9px 14px;font-size:14px}
 .tg{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:var(--rs);border:1px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer}.tg svg{width:17px;height:17px}.tg .sun{display:none}[data-mode="dark"] .tg .sun{display:block}[data-mode="dark"] .tg .moon{display:none}
@@ -475,7 +486,7 @@ ${v.lat && v.lng ? `<meta name="geo.position" content="${esc(v.lat)};${esc(v.lng
 ${hero ? `<link rel="preload" as="image" href="${esc(hero)}" fetchpriority="high">` : ""}
 <script>(function(){try{var a=${autoMode ? "true" : "false"},s=localStorage.getItem("bc-mode"),m=s==="dark"||s==="light"?s:(a?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):"${mode}");document.documentElement.setAttribute("data-mode",m)}catch(e){}})()</script>
 <meta name="theme-color" content="${esc(accent)}">
-${v.logo_url ? `<link rel="icon" href="${esc(v.logo_url)}">` : ""}
+${favicon(v, name, accent)}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fontLink(T)}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
@@ -484,7 +495,7 @@ ${faq.length ? `<script type="application/ld+json">${JSON.stringify({ "@context"
 </head>
 <body class="${bar.length ? "hasbar" : ""} l-${layout}">
 ${announce ? `<div class="ann">${esc(announce)}</div>` : ""}${on.bartv === true ? (() => { const t = tvState(d.tv, v.timezone); return `<a class="tvt" id="tvt" href="#bartv"${t.big ? "" : " hidden"}><i></i><b>${esc(t.tag + (t.title ? ": " + t.title : ""))}</b></a>`; })() : ""}
-<nav class="nav"><div class="wrap"><a class="brand" href="#top">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="">` : ""}${esc(name)}</a><div class="links">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</div><div class="right">${ctas[0] || ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
+<nav class="nav"><div class="wrap">${brandLink(v, name, "#top")}<div class="links">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</div><div class="right">${ctas[0] || ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
 ${(() => {
   const eyebrow = [v.category, v.city].filter(Boolean).length ? `<span class="eyebrow">${esc([v.category, v.city].filter(Boolean).join(" · "))}</span><br>` : "";
   const openPill = o ? `<span class="open ${o.isOpen ? "" : "closed"}"><i></i>${o.isOpen ? `Open now · until ${esc(o.close)}` : `Closed now · opens ${esc(o.open)}`}</span>` : "";
@@ -557,7 +568,7 @@ function renderPage(d, { canonical, preview, siteUrl }) {
 ${preview || d.expired ? '<meta name="robots" content="noindex,nofollow">' : ""}
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}">${hero ? `<meta property="og:image" content="${esc(hero)}"><meta name="twitter:image" content="${esc(hero)}">` : ""}<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="${esc(accent)}">
-${v.logo_url ? `<link rel="icon" href="${esc(v.logo_url)}">` : ""}
+${favicon(v, name, accent)}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fontLink(T)}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
@@ -565,7 +576,7 @@ ${fontLink(T)}
 <style>${css}</style>
 </head>
 <body>
-<nav class="nav"><div class="wrap"><a class="brand" href="${esc(siteUrl)}">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="">` : ""}${esc(name)}</a><div class="links"><a href="${esc(siteUrl)}#menu">Menu</a><a href="${esc(siteUrl)}#visit">Visit</a></div><div class="right">${ctaHref ? `<a class="btn p" href="${href(ctaHref)}">${esc(ctaLabel)}</a>` : ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
+<nav class="nav"><div class="wrap">${brandLink(v, name, esc(siteUrl))}<div class="links"><a href="${esc(siteUrl)}#menu">Menu</a><a href="${esc(siteUrl)}#visit">Visit</a></div><div class="right">${ctaHref ? `<a class="btn p" href="${href(ctaHref)}">${esc(ctaLabel)}</a>` : ""}<button class="tg" type="button" aria-label="Switch light and dark mode" onclick="(function(){var h=document.documentElement,m=h.getAttribute('data-mode')==='dark'?'light':'dark';h.setAttribute('data-mode',m);try{localStorage.setItem('bc-mode',m)}catch(e){}})()"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></nav>
 <main class="lp">
   <div>
     ${d.expired ? `<div class="gone">This offer ended${endsText ? ` on ${esc(endsText)}` : ""}. Here's what's on now:</div>` : d.not_yet ? `<div class="gone">Starts soon — check back${pg.starts_at ? ` on ${esc(new Date(pg.starts_at).toLocaleDateString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long", month: "long", day: "numeric" }))}` : ""}.</div>` : ""}
