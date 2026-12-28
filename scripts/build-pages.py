@@ -119,7 +119,7 @@ PRODUCT_VISUAL = {"/pos": "pos", "/phone": "phone", "/bartv": "bartv", "/loyalty
 FOOTER_LINKS = [("/pos", "BarChata POS"), ("/phone", "BarChata Line"), ("/bartv", "BarTV"), ("/loyalty", "Hearts Loyalty"), ("/online-ordering", "BarGrub Ordering"), ("/gift-cards", "Gift Cards"),
                 ("/vs/toast", "Compare vs Toast"), ("/vs/square", "Compare vs Square"), ("/vs/owner", "Compare vs Owner"), ("/vs/lightspeed", "Compare vs Lightspeed"),
                 ("/canada", "Canada"), ("/usa", "United States"), ("/mexico", "Mexico"),
-                ("/about", "About BarChata"), ("/founders", "Founder's Offer"), (GRADE, "Business Scan"), ("/support", "Support"), ("mailto:hello@barchata.com", "Contact Us"), ("https://partners.barchata.com", "Become a Partner"),
+                ("/about", "About BarChata"), ("/founders", "Founders Offer"), (GRADE, "Business Scan"), ("/support", "Support"), ("mailto:hello@barchata.com", "Contact Us"), ("https://partners.barchata.com", "Become a Partner"),
                 ("/privacy", "Privacy"), ("/terms", "Terms"), ("/child-safety", "Child Safety"), ("/delete-account", "Delete Account")]
 
 FREE_PLAN = ("Freemium", "$0", "Free listing, Hearts on the bill and the Register app. Optional one-time $100 for 5,000 Hearts to launch your program on day one.")

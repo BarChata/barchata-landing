@@ -1,0 +1,253 @@
+// BarChata Sites — renders a venue's website from what it keeps in Biz.
+// Routes (vercel.json): barchata.com/site/<slug> and <slug>.barchata.com → this function. Custom domains in v2.
+// Data: one call to the site_public RPC (published sites only, or a draft with its preview token).
+// Output: static HTML, cached at the edge for a minute, so a venue's hours or menu change shows within a minute.
+const fs = require("fs");
+const path = require("path");
+
+const SUPABASE_URL = "https://gsnxtstesvysesgbxnwr.supabase.co";
+let ANON = process.env.SUPABASE_ANON_KEY || "";
+if (!ANON) {
+  // The publishable key is public by design (the guest web app ships it); read it from the same file so there is one copy.
+  try {
+    const cfg = fs.readFileSync(path.join(__dirname, "..", "app", "config.js"), "utf8");
+    const m = cfg.match(/anonKey:\s*'([^']+)'/);
+    if (m) ANON = m[1];
+  } catch { /* handled below */ }
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => (n == null || isNaN(Number(n)) ? "" : "$" + Number(n).toFixed(Number(n) % 1 ? 2 : 0));
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const DAY_SHORT = { monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu", friday: "Fri", saturday: "Sat", sunday: "Sun" };
+const DAY_ABBR = { monday: "Mo", tuesday: "Tu", wednesday: "We", thursday: "Th", friday: "Fr", saturday: "Sa", sunday: "Su" };
+
+function h12(t) {
+  if (!t) return "";
+  const [H, M] = String(t).split(":").map(Number);
+  if (isNaN(H)) return t;
+  const ap = H >= 12 ? "pm" : "am", h = H % 12 || 12;
+  return M ? `${h}:${String(M).padStart(2, "0")} ${ap}` : `${h} ${ap}`;
+}
+function hoursRows(hours) {
+  if (!hours || typeof hours !== "object") return [];
+  return DAYS.map((d) => {
+    const x = hours[d] || {};
+    const closed = x.closed === true || (!x.open && !x.close);
+    return { day: DAY_SHORT[d], key: d, text: closed ? "Closed" : `${h12(x.open)} – ${h12(x.close)}`, closed, open: x.open, close: x.close };
+  });
+}
+function schemaHours(hours) {
+  return hoursRows(hours).filter((r) => !r.closed && r.open && r.close).map((r) => ({
+    "@type": "OpeningHoursSpecification", dayOfWeek: r.key[0].toUpperCase() + r.key.slice(1), opens: r.open, closes: r.close,
+  }));
+}
+function specialDays(days) {
+  if (!Array.isArray(days) || !days.length || days.length === 7) return "Every day";
+  return days.map((d) => DAY_ABBR[String(d).toLowerCase()] || String(d).slice(0, 2)).join(" · ");
+}
+function stars(n) {
+  const r = Math.round(Number(n) || 0);
+  return "★★★★★".slice(0, r) + "☆☆☆☆☆".slice(0, 5 - r);
+}
+function openNow(hours, tz) {
+  try {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: tz || "America/Toronto", weekday: "long", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
+    const wd = parts.find((p) => p.type === "weekday").value.toLowerCase();
+    const hh = Number(parts.find((p) => p.type === "hour").value), mm = Number(parts.find((p) => p.type === "minute").value);
+    const x = hours && hours[wd];
+    if (!x || x.closed || !x.open || !x.close) return null;
+    const cur = hh * 60 + mm, [oh, om] = x.open.split(":").map(Number), [ch, cm] = x.close.split(":").map(Number);
+    const o = oh * 60 + om, c = ch * 60 + cm;
+    const isOpen = c > o ? cur >= o && cur < c : cur >= o || cur < c; // past midnight
+    return { isOpen, close: h12(x.close), open: h12(x.open) };
+  } catch { return null; }
+}
+
+function render(d, { canonical, preview }) {
+  const v = d.venue, s = d.site, c = s.content || {}, th = s.theme || {}, on = Object.assign({ menu: true, specials: true, gallery: true, reviews: true, events: true, order: true, join: true, hours: true, map: true }, s.sections || {});
+  const night = s.template !== "daylight";
+  const accent = /^#[0-9a-f]{6}$/i.test(th.accent || "") ? th.accent : (v.brand_color && /^#[0-9a-f]{6}$/i.test(v.brand_color) ? v.brand_color : "#F27D26");
+  const mode = th.mode === "light" || th.mode === "dark" ? th.mode : night ? "dark" : "light";
+  const name = v.name || "Our place";
+  const tagline = c.tagline || v.tagline || "";
+  const about = c.about || v.description || "";
+  const hero = c.hero_image || v.cover_image || (d.gallery[0] && d.gallery[0].url) || "";
+  const place = [v.address, v.city, v.province].filter(Boolean).join(", ");
+  const mapsQ = encodeURIComponent([name, v.address, v.city, v.province].filter(Boolean).join(", "));
+  const tel = (v.phone || "").replace(/[^\d+]/g, "");
+  const o = openNow(v.hours, v.timezone);
+  const title = c.seo_title || `${name} — ${[v.category, v.city].filter(Boolean).join(" in ") || "Menu, hours and rewards"}`;
+  const desc = c.seo_description || (tagline ? `${tagline} ` : "") + (about ? about.slice(0, 150) : `${name}${v.city ? " in " + v.city : ""}. Menu, hours, specials and rewards.`);
+  const featured = d.menu.flatMap((cat) => (cat.items || []).filter((i) => i.is_featured && i.image_url)).slice(0, 3);
+
+  const ctas = [];
+  if (on.order && d.links.order) ctas.push(`<a class="btn p" href="${esc(d.links.order)}">Order online</a>`);
+  if (on.join && d.links.join) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="${esc(d.links.join)}">Join rewards</a>`);
+  if (c.cta_url && c.cta_label) ctas.push(`<a class="btn g" href="${esc(c.cta_url)}">${esc(c.cta_label)}</a>`);
+  if (tel) ctas.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
+  if (place && on.map) ctas.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
+
+  const nav = [on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
+    on.gallery && d.gallery.length && ["#gallery", "Photos"], on.reviews && d.reviews.length && ["#reviews", "Reviews"], on.hours && ["#visit", "Visit"]].filter(Boolean);
+
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": /restaurant|bar|pub|cafe|café|bistro|grill|kitchen|pizza|sushi|taco|brew/i.test(`${v.category} ${v.business_type}`) ? (/bar|pub|brew|lounge|club/i.test(`${v.category} ${v.business_type}`) ? "BarOrPub" : "Restaurant") : "LocalBusiness",
+    name, url: canonical, image: hero || undefined, telephone: v.phone || undefined, description: desc,
+    address: place ? { "@type": "PostalAddress", streetAddress: v.address || undefined, addressLocality: v.city || undefined, addressRegion: v.province || undefined, postalCode: v.postal_code || undefined, addressCountry: v.country || undefined } : undefined,
+    geo: v.lat && v.lng ? { "@type": "GeoCoordinates", latitude: v.lat, longitude: v.lng } : undefined,
+    openingHoursSpecification: schemaHours(v.hours),
+    aggregateRating: v.rating && v.review_count ? { "@type": "AggregateRating", ratingValue: v.rating, reviewCount: v.review_count } : undefined,
+    sameAs: [v.instagram_url, v.website].filter(Boolean),
+    hasMenu: on.menu && d.menu.length ? { "@type": "Menu", hasMenuSection: d.menu.map((cat) => ({ "@type": "MenuSection", name: cat.name, hasMenuItem: (cat.items || []).map((i) => ({ "@type": "MenuItem", name: i.name, description: i.description || undefined, offers: i.price != null ? { "@type": "Offer", price: i.price, priceCurrency: v.country === "US" ? "USD" : v.country === "MX" ? "MXN" : "CAD" } : undefined })) })) } : undefined,
+  };
+
+  const css = `
+:root{--accent:${accent};--bg:${mode === "dark" ? "#0C0C0C" : "#FBFAF7"};--bg2:${mode === "dark" ? "#141414" : "#FFFFFF"};--bg3:${mode === "dark" ? "#1B1B1B" : "#F2EFE9"};--text:${mode === "dark" ? "#F5F3EE" : "#121212"};--muted:${mode === "dark" ? "rgba(245,243,238,.66)" : "rgba(18,18,18,.62)"};--line:${mode === "dark" ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.09)"};--onaccent:#fff}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}img{display:block;max-width:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1}${night ? "" : "h1,h2{font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.01em}"}
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}.brand img{width:34px;height:34px;border-radius:9px;object-fit:cover}
+.links{display:flex;gap:20px;font-size:14.5px;color:var(--muted)}.links a:hover{color:var(--text)}
+.nav .btn{padding:9px 14px;font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;border-radius:12px;padding:13px 20px;border:1px solid transparent;transition:transform .15s,opacity .15s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}.btn.p{background:var(--accent);color:var(--onaccent)}.btn.g{background:var(--bg2);border-color:var(--line);color:var(--text)}
+.hero{position:relative;overflow:hidden}
+${night ? `.hero{min-height:min(78vh,720px);display:flex;align-items:flex-end;color:#fff}
+.hero .bg{position:absolute;inset:0;background:#000 center/cover no-repeat}.hero .bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.2) 40%,rgba(12,12,12,.96) 100%)}
+.hero .wrap{position:relative;padding-top:120px;padding-bottom:56px}
+.hero h1{font-size:clamp(40px,7vw,78px);font-weight:800;max-width:14ch}.hero p{font-size:clamp(17px,2vw,21px);color:rgba(255,255,255,.8);max-width:52ch;margin:16px 0 26px}`
+: `.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-top:64px;padding-bottom:64px}
+.hero h1{font-size:clamp(40px,6vw,68px);max-width:14ch}.hero p{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:50ch;margin:16px 0 26px}
+.hero .img{aspect-ratio:4/5;border-radius:28px;background:var(--bg3) center/cover no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.18)}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr;gap:28px;padding-top:36px}.hero .img{aspect-ratio:4/3}}`}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.open{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:${night ? "rgba(255,255,255,.12)" : "var(--bg3)"};margin-bottom:18px}
+.open i{width:8px;height:8px;border-radius:50%;background:#22C55E}.open.closed i{background:#EF4444}
+.ctas{display:flex;gap:10px;flex-wrap:wrap}
+section{padding:72px 0}section.alt{background:var(--bg2)}
+h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}.sub{color:var(--muted);font-size:17px;max-width:60ch;margin-bottom:34px}
+.specials{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.sp{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px 22px;border-top:3px solid var(--accent)}
+.sp b{font-size:18px;display:block;margin-bottom:4px}.sp small{display:block;color:var(--accent);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}.sp p{color:var(--muted);font-size:15px}
+.featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:34px}
+.fi{border-radius:18px;overflow:hidden;background:var(--bg2);border:1px solid var(--line)}.fi img{aspect-ratio:4/3;width:100%;object-fit:cover}.fi div{padding:14px 16px;display:flex;justify-content:space-between;gap:10px;font-weight:600}.fi span{color:var(--accent)}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:36px 48px}
+.cat h3{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.it{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;border-bottom:1px dashed var(--line)}.it:last-child{border-bottom:0}
+.it b{font-weight:600;font-size:16px}.it em{font-style:normal;font-weight:700;white-space:nowrap}.it p{grid-column:1 / -1;color:var(--muted);font-size:14px;margin-top:-2px}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.gallery img{aspect-ratio:1;object-fit:cover;border-radius:14px;width:100%}.gallery img:first-child{grid-column:span 2;grid-row:span 2}
+.reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.rv{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px}.rv .st{color:var(--accent);letter-spacing:2px;font-size:14px;margin-bottom:10px}.rv p{font-size:15.5px;margin-bottom:12px}.rv small{color:var(--muted)}
+.rating{display:flex;align-items:center;gap:12px;margin-bottom:28px}.rating b{font-size:40px;letter-spacing:-.03em;line-height:1}.rating .st{color:var(--accent);letter-spacing:2px}.rating small{color:var(--muted);display:block}
+.events{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.ev{background:var(--bg2);border:1px solid var(--line);border-radius:18px;overflow:hidden}.ev img{aspect-ratio:16/9;object-fit:cover;width:100%}.ev div{padding:16px 18px}.ev small{color:var(--accent);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px}.ev b{display:block;font-size:17px;margin:4px 0 6px}.ev p{color:var(--muted);font-size:14.5px}
+.visit{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}.hours{display:grid;gap:0}.hours div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px}.hours div.today{font-weight:700;color:var(--accent)}.hours span{color:var(--muted)}.hours .today span{color:inherit}
+.info p{margin-bottom:10px;font-size:16px}.info a{border-bottom:1px solid var(--line)}.map{aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--bg3)}.map iframe{width:100%;height:100%;border:0;filter:${mode === "dark" ? "invert(.92) hue-rotate(180deg) saturate(.7)" : "none"}}
+footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-size:14px}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer .pw{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}footer .pw img{width:18px;height:18px}footer .pw b{color:var(--text)}
+.preview{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#F27D26;color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+@media(max-width:820px){.links{display:none}.featured{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}.visit{grid-template-columns:1fr}section{padding:52px 0}}
+`;
+
+  const specialsHtml = on.specials && d.specials.length ? `<section id="specials" class="alt"><div class="wrap"><span class="eyebrow">This week</span><h2>Specials</h2><div class="specials">${d.specials.map((sp) => `<div class="sp"><small>${esc(specialDays(sp.days))}${sp.time_start ? " · " + esc(h12(sp.time_start)) + (sp.time_end ? "–" + esc(h12(sp.time_end)) : "") : ""}</small><b>${esc(sp.title)}</b>${sp.description ? `<p>${esc(sp.description)}</p>` : ""}</div>`).join("")}</div></div></section>` : "";
+
+  const menuHtml = on.menu && d.menu.length ? `<section id="menu"><div class="wrap"><span class="eyebrow">Menu</span><h2>${esc(c.menu_title || "What we're serving")}</h2><p class="sub">${esc(c.menu_sub || "Prices before tax. Ask us about allergies — we're happy to help.")}</p>
+${featured.length ? `<div class="featured">${featured.map((i) => `<div class="fi"><img src="${esc(i.image_url)}" alt="${esc(i.name)}" loading="lazy"><div><span style="color:inherit">${esc(i.name)}</span><span>${money(i.price)}</span></div></div>`).join("")}</div>` : ""}
+<div class="menu">${d.menu.map((cat) => `<div class="cat"><h3>${esc(cat.name)}</h3>${(cat.items || []).map((i) => `<div class="it"><b>${esc(i.name)}</b><em>${money(i.price)}</em>${i.description ? `<p>${esc(i.description)}</p>` : ""}</div>`).join("")}</div>`).join("")}</div>
+${d.links.order && on.order ? `<div style="margin-top:34px"><a class="btn p" href="${esc(d.links.order)}">Order for pickup</a></div>` : ""}</div></section>` : "";
+
+  const eventsHtml = on.events && d.events.length ? `<section id="events" class="alt"><div class="wrap"><span class="eyebrow">Coming up</span><h2>Events</h2><div class="events">${d.events.map((e) => { const dt = e.starts_at ? new Date(e.starts_at) : null; const when = dt ? dt.toLocaleString("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; return `<div class="ev">${e.image_url ? `<img src="${esc(e.image_url)}" alt="" loading="lazy">` : ""}<div><small>${esc(when)}</small><b>${esc(e.title)}</b>${e.description ? `<p>${esc(String(e.description).slice(0, 140))}</p>` : ""}${e.ticket_url ? `<p style="margin-top:10px"><a class="btn g" style="padding:9px 14px;font-size:14px" href="${esc(e.ticket_url)}">Tickets</a></p>` : ""}</div></div>`; }).join("")}</div></div></section>` : "";
+
+  const galleryHtml = on.gallery && d.gallery.length ? `<section id="gallery"><div class="wrap"><span class="eyebrow">Inside</span><h2>Photos</h2><div class="gallery" style="margin-top:28px">${d.gallery.slice(0, 7).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.caption || name)}" loading="lazy">`).join("")}</div></div></section>` : "";
+
+  const reviewsHtml = on.reviews && (d.reviews.length || (v.rating && v.review_count)) ? `<section id="reviews" class="alt"><div class="wrap"><span class="eyebrow">What people say</span><h2>Reviews</h2>
+${v.rating && v.review_count ? `<div class="rating"><b>${Number(v.rating).toFixed(1)}</b><div><div class="st">${stars(v.rating)}</div><small>${Number(v.review_count).toLocaleString("en-CA")} reviews</small></div></div>` : ""}
+${d.reviews.length ? `<div class="reviews">${d.reviews.map((r) => `<div class="rv"><div class="st">${stars(r.rating)}</div><p>“${esc(r.content)}”</p><small>${esc(r.name)}</small></div>`).join("")}</div>` : ""}</div></section>` : "";
+
+  const rows = hoursRows(v.hours);
+  const todayKey = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: v.timezone || "America/Toronto", weekday: "long" }).format(new Date()).toLowerCase(); } catch { return ""; } })();
+  const visitHtml = on.hours ? `<section id="visit"><div class="wrap"><span class="eyebrow">Visit</span><h2>Hours & location</h2><div class="visit" style="margin-top:28px">
+<div>${rows.length ? `<div class="hours">${rows.map((r) => `<div class="${r.key === todayKey ? "today" : ""}">${r.day}<span>${esc(r.text)}</span></div>`).join("")}</div>` : `<p class="sub">Call us for today's hours.</p>`}
+<div class="info" style="margin-top:22px">${place ? `<p>${esc(place)}${v.postal_code ? " " + esc(v.postal_code) : ""}</p>` : ""}${v.phone ? `<p><a href="tel:${esc(tel)}">${esc(v.phone)}</a></p>` : ""}${v.instagram_url ? `<p><a href="${esc(v.instagram_url)}" rel="noopener" target="_blank">Instagram</a></p>` : ""}</div></div>
+${on.map && place ? `<div class="map"><iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${mapsQ}&output=embed"></iframe></div>` : ""}</div></div></section>` : "";
+
+  return `<!DOCTYPE html>
+<html lang="en" data-mode="${mode}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${esc(canonical)}">
+${preview ? '<meta name="robots" content="noindex,nofollow">' : ""}
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}">${hero ? `<meta property="og:image" content="${esc(hero)}">` : ""}<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="${esc(accent)}">
+${v.logo_url ? `<link rel="icon" href="${esc(v.logo_url)}">` : ""}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800${night ? "" : "&family=Fraunces:opsz,wght@9..144,500;9..144,600"}&display=swap" rel="stylesheet">
+<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<style>${css}</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap"><a class="brand" href="#top">${v.logo_url ? `<img src="${esc(v.logo_url)}" alt="">` : ""}${esc(name)}</a><div class="links">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</div>${ctas[0] || ""}</div></nav>
+<header class="hero" id="top">${night ? `<div class="bg" style="${hero ? `background-image:url('${esc(hero)}')` : "background:linear-gradient(135deg,#1a1a1a,#0c0c0c)"}"></div>` : ""}<div class="wrap"><div>
+${o ? `<span class="open ${o.isOpen ? "" : "closed"}"><i></i>${o.isOpen ? `Open now · until ${esc(o.close)}` : `Closed now · opens ${esc(o.open)}`}</span>` : ""}
+<h1>${esc(c.headline || name)}</h1>
+${tagline ? `<p>${esc(tagline)}</p>` : about ? `<p>${esc(about.slice(0, 180))}</p>` : ""}
+<div class="ctas">${ctas.join("")}</div></div>${night ? "" : `<div class="img" style="${hero ? `background-image:url('${esc(hero)}')` : ""}"></div>`}</div></header>
+${specialsHtml}
+${about && tagline ? `<section><div class="wrap" style="max-width:760px"><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2><p class="sub" style="margin-bottom:0;font-size:18px">${esc(about)}</p></div></section>` : ""}
+${menuHtml}
+${eventsHtml}
+${galleryHtml}
+${reviewsHtml}
+${visitHtml}
+<footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${d.links.join && on.join ? `<a href="${esc(d.links.join)}" style="color:var(--accent);font-weight:700">Join our rewards →</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a></div></footer>
+${preview ? '<div class="preview">Preview — not published yet</div>' : ""}
+</body></html>`;
+}
+
+function notFound(res, msg) {
+  res.statusCode = 404;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=30");
+  res.end(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found — BarChata Sites</title><meta name="robots" content="noindex"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap" rel="stylesheet"><style>body{font-family:'DM Sans',sans-serif;background:#0C0C0C;color:#fff;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px}h1{font-size:28px;margin:0 0 8px}p{color:rgba(255,255,255,.65);margin:0 0 20px}a{color:#F27D26;font-weight:700}</style></head><body><div><h1>${esc(msg || "This site isn't live yet")}</h1><p>If this is your business, publish it from BarChata Biz → Website.</p><a href="https://barchata.com">barchata.com</a></div></body></html>`);
+}
+
+module.exports = async (req, res) => {
+  try {
+    const url = new URL(req.url, "https://barchata.com");
+    const slug = (url.searchParams.get("slug") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40) || null;
+    const preview = url.searchParams.get("preview") || null;
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase().split(":")[0];
+    const ownHost = /(^|\.)barchata\.com$/.test(host) && !/^(www\.)?barchata\.com$/.test(host) ? host : null;
+    if (!slug && !ownHost && !host) return notFound(res);
+    if (!ANON) { res.statusCode = 500; return res.end("Site renderer is not configured."); }
+
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_public`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` },
+      body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_preview: preview }),
+    });
+    if (!r.ok) { console.error("site_public", r.status, await r.text()); res.statusCode = 502; return res.end("Could not load this site right now."); }
+    const data = await r.json();
+    if (!data || !data.venue) return notFound(res);
+    data.menu = data.menu || []; data.specials = data.specials || []; data.gallery = data.gallery || []; data.reviews = data.reviews || []; data.events = data.events || []; data.links = data.links || {};
+
+    const canonical = data.site.custom_domain ? `https://${data.site.custom_domain}/` : `https://barchata.com/site/${data.site.slug}`;
+    const html = render(data, { canonical, preview: !!preview && data.site.status !== "published" });
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", preview ? "no-store" : "public, s-maxage=60, stale-while-revalidate=600");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.end(html);
+  } catch (e) {
+    console.error("site render failed", e);
+    res.statusCode = 500; res.end("Something went wrong rendering this site.");
+  }
+};
