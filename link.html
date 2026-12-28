@@ -8,7 +8,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Open in BarChata</title>
-<meta name="description" content="Open this on BarChata - loyalty, events and check-ins at the bars and restaurants near you.">
+<meta name="description" content="Open this on BarChata - loyalty, events and check-ins at the places near you.">
 <meta name="robots" content="noindex">
 
 <!-- Link previews. These are generic on purpose: the page is static, so it
@@ -17,75 +17,114 @@
      general one. -->
 <meta property="og:site_name" content="BarChata">
 <meta property="og:title" content="Open in BarChata">
-<meta property="og:description" content="Loyalty, events and check-ins at the bars and restaurants near you.">
+<meta property="og:description" content="Loyalty, events and check-ins at the places near you.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,600;9..40,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<script>
+// Light or dark (Dec 28, 2026). Jericho: "it should sync based on the viewing". A business website sends the mode the
+// visitor had on (?look=). Without one: the visitor's own choice on any BarChata site, then the device's setting.
+(function () {
+  var r = document.documentElement, m = null, q = new URLSearchParams(location.search).get('look');
+  if (q === 'dark' || q === 'light') m = q;
+  if (!m) try { var c = document.cookie.match(/(?:^|; )bc_look=(dark|light)/); m = c ? c[1] : localStorage.getItem('bc-look'); } catch (e) {}
+  if (m !== 'dark' && m !== 'light') m = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  window.BC_LOOK = m; r.setAttribute('data-theme', m);
+})();
+</script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-:root{
---orange:#F27D26;--orange-hover:#E06E14;
---orange-soft:rgba(242,125,38,0.08);--orange-border:rgba(242,125,38,0.2);
---bg:#FBFAF7;--surface:#FFFFFF;
---text:#16150F;--text-2:#6E6C64;--text-3:#A5A39B;
---border:#E8E6DF;--border-2:#D8D6CE;
---shadow:0 24px 70px rgba(22,21,15,0.09),0 4px 14px rgba(22,21,15,0.04);
+[hidden]{display:none!important}
+:root{--accent:#F27D26;--on:#16150F;--ink:#B4510A;
+--bg:#F3EBDF;--card:#FFFDF9;--text:#17140E;--text-2:#5F584C;--line:rgba(60,42,20,.14);--glow:30%;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0A0A0D;--card:#141418;--text:#F7F4EE;--text-2:#A9A6A0;--line:rgba(255,255,255,.11);--glow:24%;--ink:#F79B54;color-scheme:dark}
+html{-webkit-font-smoothing:antialiased;background:var(--bg)}
+body{font-family:'DM Sans',system-ui,-apple-system,sans-serif;color:var(--text);line-height:1.5;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;
+background:radial-gradient(900px 620px at 82% 26%,color-mix(in srgb,var(--accent) var(--glow),transparent),transparent 70%),radial-gradient(700px 520px at 0% 100%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),var(--bg)}
+a{color:inherit;text-decoration:none}img{display:block}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.w{width:100%;max-width:1120px;margin:0 auto;padding:0 24px}
+.top{display:flex;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:12px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;letter-spacing:-.02em}.brand img{width:32px;height:32px;object-fit:contain}.brand i{font-style:normal;color:var(--accent-b,#F27D26)}
+.lookb{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:56px;align-items:center;padding-top:20px;padding-bottom:36px}
+.who{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:6px 14px 6px 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;margin-bottom:20px}
+.who span{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent) center/cover;color:var(--on);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;overflow:hidden}
+.who span img{width:18px;height:18px}
+.who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+h1{font-size:clamp(34px,5vw,58px);font-weight:800;letter-spacing:-.035em;line-height:1.04;text-wrap:balance;overflow-wrap:break-word;margin-bottom:16px}
+.sub{font-size:18px;color:var(--text-2);max-width:32em;margin-bottom:26px}
+.act{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.qr{display:flex;align-items:center;gap:18px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--line);max-width:430px;margin-bottom:20px}
+.qr div:first-child{flex:none;width:124px;height:124px;padding:9px;border-radius:12px;background:#fff}.qr svg{display:block;width:100%;height:100%}
+.qr b{display:block;font-size:17px;letter-spacing:-.01em;margin-bottom:4px}.qr p{font-size:14.5px;color:var(--text-2);line-height:1.45}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:15px;border:0;background:var(--accent);color:var(--on);font:inherit;font-size:17px;font-weight:700;cursor:pointer;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(1px)}
+.btn.alt{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.stores{display:flex;gap:10px}.stores a{display:block;border-radius:9px}.stores img{height:46px;width:auto}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px;padding-top:24px;border-top:1px solid var(--line)}
+.steps b{display:block;font-size:15px;margin-bottom:3px}.steps li{font-size:14px;line-height:1.45;color:var(--text-2)}.steps b{color:var(--text)}
+.steps i{font-style:normal;color:var(--ink);font-weight:800;margin-right:7px}
+.phone-wrap{position:relative;display:flex;justify-content:center}
+.phone{--w:300px;position:relative;z-index:1;width:var(--w);aspect-ratio:78/163.4;border-radius:calc(var(--w)*.175);padding:calc(var(--w)*.009);
+ background:linear-gradient(135deg,#6b6b72 0%,#2a2a2f 22%,#45454c 50%,#222226 78%,#5a5a61 100%);
+ box-shadow:inset 0 0 0 calc(var(--w)*.003) rgba(255,255,255,.35),inset 0 0 0 calc(var(--w)*.007) #1a1a1d,0 50px 100px -35px rgba(0,0,0,.75),0 20px 40px -20px rgba(0,0,0,.5);transition:transform .5s ease}
+.phone-wrap:hover .phone{transform:translateY(-6px)}
+.ph-screen{position:relative;width:100%;height:100%;border:calc(var(--w)*.0237) solid #030303;border-radius:calc(var(--w)*.166);overflow:hidden;background:#000;box-sizing:border-box}
+.ph-screen img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.ph-island{position:absolute;top:calc(var(--w)*.022);left:50%;transform:translateX(-50%);width:calc(var(--w)*.2676);height:calc(var(--w)*.0786);background:#000;border-radius:999px;z-index:2}
+.ph-btn{position:absolute;width:calc(var(--w)*.013);min-width:2px;background:linear-gradient(90deg,#2a2a2f,#55555c);border-radius:2px}
+.ph-act{left:calc(var(--w)*-.01);top:19%;height:3.6%}.ph-vu{left:calc(var(--w)*-.01);top:27%;height:6%}.ph-vd{left:calc(var(--w)*-.01);top:35.5%;height:6%}.ph-pw{right:calc(var(--w)*-.01);top:29%;height:9.5%}.ph-cc{right:calc(var(--w)*-.006);top:55.5%;height:6.5%;background:linear-gradient(90deg,#3a3a40,#1c1c20)}
+.ph-chip{position:absolute;z-index:2;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);white-space:nowrap}
+.ph-chip b{color:var(--orange);margin-right:4px}
+.ph-chip-a{left:-34px;top:58%}.ph-chip-b{right:-26px;top:22%}
+.phone{--w:min(286px,64vw)}
+html:not([data-theme="dark"]) .phone{box-shadow:0 0 0 1.5px #5c5c63 inset,0 50px 90px -25px rgba(60,30,10,.45),0 20px 40px -20px rgba(22,21,15,.35)}
+footer{border-top:1px solid var(--line);font-size:13.5px;color:var(--text-2)}
+footer .w{display:flex;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;padding-top:18px;padding-bottom:22px}
+footer nav{display:flex;gap:20px}footer a:hover{color:var(--text)}
+@media(max-width:860px){
+main{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:10px;padding-bottom:0;align-items:start}
+.act{gap:14px}.act .btn{width:100%}.stores{width:100%}.stores a{flex:0 1 auto}
+.steps{margin-top:26px;padding-top:20px}
+.phone-wrap{height:330px;overflow:hidden;align-items:flex-start;padding-top:8px}.phone{--w:min(270px,74vw)}
 }
-html{-webkit-font-smoothing:antialiased}
-body{font-family:'Inter',sans-serif;color:var(--text);background:var(--bg);line-height:1.6;
-  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
-a{color:inherit;text-decoration:none}
-.card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);
-  border-radius:20px;box-shadow:var(--shadow);padding:2.5rem 1.75rem;text-align:center}
-.logo{width:64px;height:64px;border-radius:50%;margin:0 auto 1.25rem;display:flex;
-  align-items:center;justify-content:center;background:var(--orange)}
-.logo img{width:40px;height:40px;display:block}
-.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;letter-spacing:.04em;
-  text-transform:uppercase;color:var(--orange);background:var(--orange-soft);
-  border:1px solid var(--orange-border);padding:5px 13px;border-radius:100px;margin-bottom:1rem}
-h1{font-family:'DM Sans',sans-serif;font-size:24px;font-weight:700;letter-spacing:-0.02em;
-  line-height:1.25;margin-bottom:.6rem;word-break:break-word}
-.sub{font-size:15px;color:var(--text-2);margin-bottom:1.75rem}
-.btn{display:block;width:100%;padding:14px 20px;border-radius:11px;font-size:15px;font-weight:600;
-  border:1px solid transparent;cursor:pointer;font-family:inherit;transition:all .15s}
-.btn-primary{background:var(--orange);color:#fff;margin-bottom:.6rem}
-.btn-primary:hover{background:var(--orange-hover)}
-.stores{display:flex;gap:.6rem;margin-top:.6rem;justify-content:center}
-.store-badge{display:inline-flex;line-height:0;border-radius:8px}.store-badge img{height:44px;width:auto;display:block}
-.btn-store{flex:1;background:var(--surface);border-color:var(--border-2);color:var(--text);
-  font-size:14px;padding:12px 10px}
-.btn-store:hover{border-color:var(--text-3)}
-.foot{margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid var(--border);
-  font-size:13px;color:var(--text-3)}
-.foot a{color:var(--text-2);font-weight:500}
-.foot a:hover{color:var(--orange)}
-.stores .btn{display:flex;align-items:center;justify-content:center;gap:10px}
+@media(max-width:600px){.w{padding-left:20px;padding-right:20px}.top{padding-top:14px}h1{font-size:clamp(32px,9.6vw,42px)}.sub{font-size:16.5px;margin-bottom:22px}.steps{grid-template-columns:1fr;gap:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main class="card">
-  <div class="logo"><img src="/assets/barchata-mark-white.png" alt="BarChata" width="40" height="40"></div>
-  <div class="pill" id="kind">BarChata</div>
-  <h1 id="title">Open in BarChata</h1>
-  <p class="sub" id="sub">Loyalty, events and check-ins at the bars and restaurants near you.</p>
-
-  <button class="btn btn-primary" id="open">Open in the app</button>
-
-  <a class="btn btn-store" id="web" href="#" style="display:none;margin-top:.6rem">No app? Check in on the web</a>
-
-  <div class="stores">
-    <a class="store-badge" href="https://apps.apple.com/app/id6769344926"><img src="/assets/badges/app-store.svg" alt="Download on the App Store" width="120" height="40"></a>
-    <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.barchata.social"><img src="/assets/badges/google-play.png" alt="Get it on Google Play" width="135" height="40"></a>
+<header class="w top">
+  <a class="brand" href="/" aria-label="BarChata home"><img src="/assets/barchata-icon.png" alt=""><span>Bar<i>Chata</i></span></a>
+  <button type="button" class="lookb" id="look"></button>
+</header>
+<main class="w">
+  <div>
+    <div class="who"><span id="logo"><img src="/assets/barchata-mark-white.png" alt=""></span><b id="kind">BarChata</b></div>
+    <h1 id="title">Open in BarChata</h1>
+    <p class="sub" id="sub">Loyalty, events and check-ins at the places near you.</p>
+    <div class="qr" id="qr" hidden><div></div><div><b>Scan with your phone</b><p>It opens the app. If you don't have it yet, you can get it from the same page.</p></div></div>
+    <div class="act">
+      <button type="button" class="btn" id="open">Open in the app</button>
+      <a class="btn alt" id="web" href="#" hidden>No app? Check in on the web</a>
+      <div class="stores">
+        <a href="https://apps.apple.com/app/id6769344926"><img src="/assets/badges/app-store.svg" alt="Download on the App Store" width="138" height="46"></a>
+        <a href="https://play.google.com/store/apps/details?id=com.barchata.social"><img src="/assets/badges/google-play.png" alt="Get it on Google Play" width="155" height="46"></a>
+      </div>
+    </div>
+    <ol class="steps" id="steps"></ol>
   </div>
-
-  <p class="foot">
-    <a href="/">barchata.com</a> &nbsp;·&nbsp;
-    <a href="/privacy">Privacy</a> &nbsp;·&nbsp;
-    <a href="/terms">Terms</a>
-  </p>
+  <div class="phone-wrap">
+    <div class="phone">
+      <span class="ph-btn ph-act"></span><span class="ph-btn ph-vu"></span><span class="ph-btn ph-vd"></span><span class="ph-btn ph-pw"></span><span class="ph-btn ph-cc"></span>
+      <div class="ph-screen"><img src="/assets/app/app-home.webp" width="600" height="1300" alt="The BarChata Social app: events near you and offers from places you like"><span class="ph-island"></span></div>
+    </div>
+  </div>
 </main>
+<footer><div class="w"><span>BarChata Social is free for iPhone and Android.</span><nav aria-label="Footer"><a href="/">barchata.com</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div></footer>
 
 <script>
 (function () {
@@ -105,6 +144,20 @@ h1{font-family:'DM Sans',sans-serif;font-size:24px;font-weight:700;letter-spacin
 
   var params = new URLSearchParams(location.search);
   var ref    = (params.get('ref') || '').replace(/^@/, '');
+  // ours, not the app's: which business website sent them, and light or dark
+  var from = (params.get('site') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  params.delete('site'); params.delete('look');
+  var query = params.toString() ? '?' + params.toString() : '';
+  var $ = function (id) { return document.getElementById(id); };
+  function steps(list) {
+    $('steps').textContent = '';
+    list.forEach(function (s, i) {
+      var li = document.createElement('li'), b = document.createElement('b'), n = document.createElement('i');
+      n.textContent = i + 1; b.appendChild(n); b.appendChild(document.createTextNode(s[0]));
+      li.appendChild(b); li.appendChild(document.createTextNode(s[1])); $('steps').appendChild(li);
+    });
+  }
+  steps([['Get the app', 'Free for iPhone and Android.'], ['Check in there', 'Collect Hearts at the places you like.'], ['Use your Hearts', 'Trade them for rewards.']]);
 
   var kind  = document.getElementById('kind');
   var title = document.getElementById('title');
@@ -113,20 +166,21 @@ h1{font-family:'DM Sans',sans-serif;font-size:24px;font-weight:700;letter-spacin
   // The deep link mirrors the web path exactly - the app has a route file
   // for each of these, so barchata://post/<id> and barchata.com/post/<id>
   // land in the same place.
-  var deep = 'barchata://' + parts.join('/') + (location.search || '');
+  var deep = 'barchata://' + parts.join('/') + query;
 
   if (head === 'u' || head === 'user') {
     kind.textContent  = 'Profile';
     title.textContent = value ? '@' + value + ' on BarChata' : 'A profile on BarChata';
-    sub.textContent   = 'See their check-ins, posts and the venues they go to.';
+    sub.textContent   = 'See their check-ins, posts and the places they go to.';
   } else if (head === 'post') {
     kind.textContent  = 'Post';
     title.textContent = 'A post on BarChata';
     sub.textContent   = 'Open the app to see the post and join the conversation.';
   } else if (head === 'venue') {
-    kind.textContent  = 'Venue';
-    title.textContent = 'A venue on BarChata';
-    sub.textContent   = 'Check in, earn Hearts and see what is on tonight.';
+    kind.textContent  = 'On BarChata';
+    title.textContent = 'See this place on BarChata';
+    sub.textContent   = 'Check in, earn Hearts and see what is on.';
+    if (/^[0-9a-f-]{36}$/i.test(value)) business(value);
   } else if (head === 'join') {
     kind.textContent  = 'Invitation';
     title.textContent = ref ? '@' + ref + ' invited you to BarChata' : 'You are invited to BarChata';
@@ -140,15 +194,86 @@ h1{font-family:'DM Sans',sans-serif;font-size:24px;font-weight:700;letter-spacin
     if (value) {
       var web = document.getElementById('web');
       web.href = 'https://biz.barchata.com/scan/' + encodeURIComponent(value);
-      web.style.display = 'block';
+      web.hidden = false;
     }
   } else if (head === 'events') {
     kind.textContent  = 'Events';
     title.textContent = 'Events on BarChata';
-    sub.textContent   = 'See what is happening tonight at venues near you.';
+    sub.textContent   = 'See what is happening tonight at places near you.';
   }
 
   document.title = title.textContent;
+
+  // The business itself: its name, logo and colour instead of "a venue". From its own website (?site=) the page asks
+  // for a post; a plain link just introduces the place. Hidden, closed and practice businesses stay unnamed.
+  function business(id) {
+    var url = 'https://gsnxtstesvysesgbxnwr.supabase.co/rest/v1/', key = 'sb_publishable_fnzo-6xPsLKxlJfE_iHWFw_i8B5D728';
+    var get = function (path, body) {
+      return fetch(url + path, { method: body ? 'POST' : 'GET', headers: { apikey: key, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+        .then(function (r) { return r.ok ? r.json() : null; });
+    };
+    var plain = function () {
+      return get('venues?select=id,name,city,logo_url&is_active=eq.true&is_demo=not.is.true&hidden_at=is.null&id=eq.' + id).then(function (r) { if (r && r[0]) show(r[0], null, false); });
+    };
+    (from ? get('rpc/site_public', { p_slug: from, p_host: null, p_preview: null }).then(function (d) {
+      if (d && d.venue && d.venue.id === id) show(d.venue, ((d.site || {}).theme || {}).accent || d.venue.brand_color, true); else return plain();
+    }) : plain()).catch(function () { /* the general wording stays */ });
+  }
+  function show(v, color, share) {
+    kind.textContent = v.name;
+    var l = $('logo'); l.textContent = v.logo_url && /^https:\/\//.test(v.logo_url) ? '' : v.name.charAt(0).toUpperCase();
+    if (!l.textContent) l.style.backgroundImage = 'url(' + JSON.stringify(v.logo_url) + ')';
+    if (share) {
+      title.textContent = 'Share your visit to ' + v.name;
+      sub.textContent = 'Post a photo, story or review in the BarChata app and tag ' + v.name + '. It can show up on their website.';
+      steps([['Open the app', 'Free for iPhone and Android.'], ['Check in there', 'Find ' + v.name + ' and tag it.'], ['Post it', 'A photo, a story or a review.']]);
+    } else {
+      title.textContent = v.name + ' is on BarChata';
+      sub.textContent = 'Check in, earn Hearts and see what is on' + (v.city ? ' in ' + v.city : '') + '.';
+    }
+    document.title = title.textContent;
+    if (/^#[0-9a-f]{6}$/i.test(color || '')) {
+      var n = parseInt(color.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (x) { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
+      var L = .2126 * c[0] + .7152 * c[1] + .0722 * c[2], s = document.documentElement.style;
+      s.setProperty('--accent', color); s.setProperty('--on', L > .18 ? '#111' : '#fff'); s.setProperty('--ink', 'color-mix(in srgb,' + color + ' 62%,var(--text))');
+    }
+  }
+
+  // Light / dark switch: the choice is remembered on every BarChata site.
+  var root = document.documentElement, lb = $('look');
+  var SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  function paint() {
+    var d = root.getAttribute('data-theme') === 'dark', t = d ? 'Switch to light mode' : 'Switch to dark mode';
+    lb.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (d ? SUN : MOON) + '</svg>';
+    lb.setAttribute('aria-label', t); lb.title = t;
+  }
+  paint();
+  lb.addEventListener('click', function () {
+    var n = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', n); paint();
+    try {
+      document.cookie = 'bc_look=' + n + '; path=/; max-age=31536000; samesite=lax' + (/(^|\.)barchata\.com$/.test(location.hostname) ? '; domain=.barchata.com' : '') + (location.protocol === 'https:' ? '; secure' : '');
+      localStorage.setItem('bc-look', n);
+      var u = new URL(location.href); if (u.searchParams.has('look')) { u.searchParams.delete('look'); history.replaceState(null, '', u); }
+    } catch (e) {}
+  });
+
+  // On a computer the app can't open, so the phone gets the link: a code to scan takes the button's place.
+  var phone = /iphone|ipad|ipod|android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (!phone) {
+    var sc = document.createElement('script'); sc.src = '/app/vendor/qrcode.js';
+    sc.onload = function () {
+      try {
+        var q = qrcode(0, 'M'), link = new URL(location.href); link.searchParams.delete('look'); link.hash = '';
+        q.addData(link.href); q.make();
+        var n = q.getModuleCount(), d = '';
+        for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+        $('qr').firstElementChild.innerHTML = '<svg viewBox="0 0 ' + n + ' ' + n + '" role="img" aria-label="Code to scan with your phone" shape-rendering="crispEdges"><path fill="#111" d="' + d + '"/></svg>';
+        $('qr').hidden = false; $('open').hidden = true;
+      } catch (e) { /* the button stays */ }
+    };
+    document.head.appendChild(sc);
+  }
 
   // Deliberately NOT automatic. Firing a custom scheme on load shows
   // "Safari cannot open the page" to everyone who does not have the app,
