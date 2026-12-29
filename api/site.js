@@ -141,7 +141,9 @@ const PRESETS = {
 // How the menu shows item photos (added in Biz → Menu): auto = small photo beside items that have one · cards = big photo
 // cards first, then the rest as a list · list = words only. Photos open larger when tapped.
 const MENU_STYLES = ["auto", "cards", "list"];
-const DEFAULT_ORDER = ["offers", "bartv", "specials", "about", "blocks", "menu", "events", "gallery", "feed", "reviews", "join", "faq", "visit"];
+const { bookSection, bookCss } = require("./_book.js");
+const BOOK_API = "https://biz.barchata.com/api/bookings/site";
+const DEFAULT_ORDER = ["offers", "bartv", "book", "specials", "about", "blocks", "menu", "events", "gallery", "feed", "reviews", "join", "faq", "visit"];
 // A section added after an owner saved their order goes where it normally sits, not at the bottom of the page.
 function fillOrder(saved) {
   const out = [...new Set(saved)];
@@ -419,7 +421,7 @@ ${layout === "bold" ? ".menu{columns:2 360px}.it b{font-size:18px}.it em{font-si
 [hidden]{display:none!important}.tvf{margin-top:20px}.jn{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}.jn>div{min-width:0}.jo{padding:16px 18px;border:2px dashed var(--accent);border-radius:var(--r);margin:18px 0}.jo small{display:block;color:var(--muted);font-size:13.5px;margin-top:4px;line-height:1.45}.jo b{font-size:20px;overflow-wrap:anywhere}.jr{list-style:none;margin:18px 0 0;padding:0}.jr li{display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-weight:600}.jr li span:first-child{min-width:0;overflow-wrap:anywhere}.jr em{font-style:normal;color:var(--muted);font-weight:500;white-space:nowrap}
 .jf{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:grid;gap:14px}.alt .jf{background:var(--bg)}.jf label{display:grid;gap:6px;font-weight:600;font-size:14.5px}.jf input:not([type=checkbox]){width:100%;min-height:50px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--text) 32%,transparent);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;font-weight:400}.jf label.ck{display:flex;gap:11px;align-items:flex-start;font-weight:400;font-size:14px;line-height:1.45;color:var(--muted)}.jf .ck input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)}.jf .ck a{color:inherit;text-decoration:underline}.jf .btn{border:0;font:inherit;font-weight:700;cursor:pointer;justify-content:center;width:100%}.jf .btn:disabled{opacity:.6}.je{color:#DC2626;font-weight:600;font-size:14.5px;margin:0}.je:empty{display:none}.jf .hp{position:absolute;left:-9999px}.jd h3{margin:0 0 8px;font-size:24px;font-family:${F.head}}.jd .cd{font-size:30px;font-weight:800;letter-spacing:.12em;padding:14px;text-align:center;border:2px dashed var(--accent);border-radius:12px;margin:14px 0}.jd p{color:var(--muted);line-height:1.5}
 @media(max-width:800px){.jn{grid-template-columns:minmax(0,1fr);gap:24px}}
-@media(max-width:520px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mc>span{grid-template-columns:minmax(0,1fr);padding:11px 12px}.mc b{font-size:15px}.mc small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+${t.book ? bookCss(F.head) : ""}@media(max-width:520px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mc>span{grid-template-columns:minmax(0,1fr);padding:11px 12px}.mc b{font-size:15px}.mc small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.gallery img{aspect-ratio:1;object-fit:cover;border-radius:var(--rs);width:100%}.gallery img:first-child{grid-column:span 2;grid-row:span 2}
 .reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .rv{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:22px}.rv .st{color:var(--ink);letter-spacing:2px;font-size:14px;margin-bottom:10px}.rv p{font-size:15.5px;margin-bottom:12px}.rv small{color:var(--muted)}
@@ -464,8 +466,11 @@ function render(d, { canonical, preview, designing }) {
   let faq = [];
   try { faq = (JSON.parse(c.faq || "[]") || []).filter((f) => f && f.q && f.a).slice(0, 8); } catch { faq = []; }
 
+  const booking = on.book === true && d.book ? d.book : null, bookWord = booking && booking.tables ? "Reserve a table" : "Book online";
+  T.book = !!booking;
   const ctas = [];
-  if (on.order && d.links.order) ctas.push(`<a class="btn p" href="${esc(d.links.order)}">Order online</a>`);
+  if (booking) ctas.push(`<a class="btn p" href="#book">${bookWord}</a>`);
+  if (on.order && d.links.order) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="${esc(d.links.order)}">Order online</a>`);
   if (on.join) ctas.push(`<a class="btn ${ctas.length ? "g" : "p"}" href="#join">Join rewards</a>`);
   if (c.cta_url && c.cta_label) ctas.push(`<a class="btn g" href="${href(c.cta_url)}">${esc(c.cta_label)}</a>`);
   if (tel) ctas.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
@@ -473,12 +478,13 @@ function render(d, { canonical, preview, designing }) {
 
   // Phone: a fixed bar with the three things a guest actually does on a phone.
   const bar = [];
-  if (on.order && d.links.order) bar.push(`<a class="btn p" href="${esc(d.links.order)}">Order</a>`);
+  if (booking) bar.push(`<a class="btn p" href="#book">Book</a>`);
+  if (on.order && d.links.order) bar.push(`<a class="btn ${bar.length ? "g" : "p"}" href="${esc(d.links.order)}">Order</a>`);
   if (tel) bar.push(`<a class="btn g" href="tel:${esc(tel)}">Call</a>`);
   if (place && on.map) bar.push(`<a class="btn g" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Directions</a>`);
 
   const navBlocks = (Array.isArray(c.blocks) ? c.blocks : []).filter((b) => b && b.title && b.in_nav).slice(0, 2).map((b, i) => ["#" + (b.id || "s" + i), String(b.title).slice(0, 18)]);
-  const nav = [Array.isArray(d.offers) && d.offers.length && ["#offers", "Offers"], on.bartv === true && ["#bartv", "BarTV"], on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
+  const nav = [Array.isArray(d.offers) && d.offers.length && ["#offers", "Offers"], booking && ["#book", booking.tables ? "Reserve" : "Book"], on.bartv === true && ["#bartv", "BarTV"], on.menu && d.menu.length && ["#menu", "Menu"], on.specials && d.specials.length && ["#specials", "Specials"], on.events && d.events.length && ["#events", "Events"],
     on.gallery && d.gallery.length && ["#gallery", "Photos"], d.feed && ["#feed", "Live"], !(d.feed && d.feed.reviews) && on.reviews && d.reviews.length && ["#reviews", "Reviews"], ...navBlocks, on.join && ["#join", "Rewards"], faq.length && ["#faq", "FAQ"], on.hours && ["#visit", "Visit"]].filter(Boolean);
 
   const ld = {
@@ -599,13 +605,13 @@ ${(() => {
 ${(() => {
   const aboutHtml = about && tagline ? `<section id="about"><div class="wrap duo"><div><span class="eyebrow">About</span><h2>${esc(c.about_title || `Welcome to ${name}`)}</h2></div><p class="big">${esc(about)}</p></div></section>` : "";
   const faqHtml = faq.length ? `<section id="faq"><div class="wrap duo"><div><span class="eyebrow">Good to know</span><h2>Questions people ask</h2>${v.phone ? `<p class="sub">Something else? Call us at <a href="tel:${esc(tel)}" style="color:var(--text);font-weight:600;white-space:nowrap">${esc(v.phone)}</a>.</p>` : ""}</div><div class="faq">${faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></div></section>` : "";
-  const parts = { offers: offersHtml, bartv: on.bartv === true ? tvSection(d.tv, v, { slug: s.slug, custom_domain: s.custom_domain }, hero, preview) : "", specials: specialsHtml, about: aboutHtml, blocks: blocksHtml, menu: menuHtml, events: eventsHtml, gallery: galleryHtml, feed: d.feed ? feedSection(d.feed, v, { slug: s.slug, custom_domain: s.custom_domain, designing: preview }) : "", reviews: reviewsHtml, join: on.join ? joinSection(d.join, v, { slug: s.slug, custom_domain: s.custom_domain }, preview) : "", faq: faqHtml, visit: visitHtml };
+  const parts = { offers: offersHtml, bartv: on.bartv === true ? tvSection(d.tv, v, { slug: s.slug, custom_domain: s.custom_domain }, hero, preview) : "", book: booking ? bookSection(booking, v, { url: SUPABASE_URL, anon: ANON, api: BOOK_API, slug: s.slug, host: s.custom_domain || null, token: d.token || null, preview, tel }) : "", specials: specialsHtml, about: aboutHtml, blocks: blocksHtml, menu: menuHtml, events: eventsHtml, gallery: galleryHtml, feed: d.feed ? feedSection(d.feed, v, { slug: s.slug, custom_domain: s.custom_domain, designing: preview }) : "", reviews: reviewsHtml, join: on.join ? joinSection(d.join, v, { slug: s.slug, custom_domain: s.custom_domain }, preview) : "", faq: faqHtml, visit: visitHtml };
   let i = 0;
   return T.order.map((k) => parts[k] || "").filter(Boolean).join("\n").replace(/<section id="/g, () => `<section${i++ % 2 ? ' class="alt"' : ""} id="`);
 })()}
 <footer><div class="wrap"><div>© ${new Date().getFullYear()} ${esc(name)}${v.city ? " · " + esc(v.city) : ""}</div>${on.hours ? "" : socialIcons(socialList(c, v), name, c.social_style)}${on.join ? `<a href="#join" style="color:var(--ink);font-weight:700">Join our rewards</a>` : ""}<a class="pw" href="https://barchata.com" rel="noopener"><img src="https://barchata.com/assets/barchata-icon.png" alt="">Powered by <b>BarChata</b></a>${v.city ? `<a href="https://www.barchata.com/sites/${esc(String(v.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}" rel="noopener">More places in ${esc(v.city)}</a>` : ""}</div></footer>
 ${on.menu ? lightbox + heartSheet : ""}
-${bar.length ? `<div class="bar">${bar.join("")}</div>` : ""}
+${bar.length ? `<div class="bar">${bar.slice(0, booking ? 3 : 4).join("")}</div>` : ""}
 ${preview && !designing ? '<div class="preview">Preview — not published yet</div>' : ""}
 ${preview ? "" : `<script>(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var b=JSON.stringify(${JSON.stringify(d.site.custom_domain ? { p_host: d.site.custom_domain } : { p_slug: s.slug })});fetch("${SUPABASE_URL}/rest/v1/rpc/site_hit",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","apikey":"${ANON}","Authorization":"Bearer ${ANON}"},body:b}).catch(function(){})}catch(e){}})()</script>`}
 </body></html>`;
@@ -731,6 +737,7 @@ module.exports = async (req, res) => {
     }
     const tvP = page ? null : readTv().catch((e) => { console.error(e); return null; });
     const joinP = page ? null : fetch(`${SUPABASE_URL}/rest/v1/rpc/site_join_public`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` }, body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_preview: preview }) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const bookP = page ? null : fetch(`${SUPABASE_URL}/rest/v1/rpc/site_book_public`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: `Bearer ${ANON}` }, body: JSON.stringify({ p_slug: slug, p_host: slug ? null : host, p_preview: preview }) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
     const feedP = page ? null : readFeed().catch((e) => { console.error(e); return null; });
 
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_public`, {
@@ -753,6 +760,7 @@ module.exports = async (req, res) => {
     data.feed = feedP ? await feedP : null;
     data.tv = tvP ? await tvP : null;
     data.join = joinP ? await joinP : null;
+    data.book = bookP ? await bookP : null; data.token = preview; // null when booking is off, or the calendar isn't set up
     if (!data.join) data.site.sections = Object.assign({}, data.site.sections, { join: false }); // sign-up not available: no form that would only refuse
     if (page) {
       const pr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_page_public`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
