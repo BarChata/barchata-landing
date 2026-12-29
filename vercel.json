@@ -131,6 +131,10 @@
       "destination": "/app"
     },
     {
+      "source": "/here/:ref",
+      "destination": "/app"
+    },
+    {
       "source": "/t/:code",
       "destination": "/t"
     },

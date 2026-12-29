@@ -383,6 +383,13 @@ a.cz-pill.on{color:#000}
 .line-svcs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.line-svcs button{min-height:62px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:inherit;text-align:left;font:inherit;cursor:pointer}.line-svcs b{display:block;font-size:15px;line-height:1.25}.line-svcs small{font-size:13px;opacity:.7}
 .line-svcs button.on{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}.line-svcs button:focus-visible{outline:2px solid #3B82F6;outline-offset:2px}.line-svcs.is-people{grid-template-columns:repeat(3,1fr)}
 #wjSwap{align-self:flex-start;margin-top:-4px}
+/* I'm here (Dec 28, 2026): /here/<booking ref>, and "I have a booking" on the join page */
+.here-slot{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 6px}.here-slot b{font-family:"DM Sans";font-size:46px;font-weight:800;line-height:1.1;letter-spacing:-1.5px;color:var(--text)}.here-slot span{font-size:17px;color:var(--text2);line-height:1.4}
+.is-ready .here-slot{margin:6px 0 0}.is-ready .here-slot b{font-size:26px;letter-spacing:-.5px}
+.btn.here-go{height:68px;font-size:21px;margin-top:8px}
+.here-late{margin-top:22px;text-align:center}.here-late>b{display:block;font-size:17px;margin-bottom:11px}.here-late>div{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.here-late>div button{min-height:52px;padding:0 2px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.here-late>div button.on{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}.here-late p{margin:12px 0 0}
+.here-have{width:100%;display:flex;align-items:center;gap:14px;margin-top:16px;padding:14px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}.here-have svg{flex:none;width:24px;height:24px;color:var(--ok)}.here-have b{display:block;font-size:17px}.here-have small{font-size:14.5px;color:var(--text2)}
+:is(.here-have,.here-late button):focus-visible{outline:2px solid #3B82F6;outline-offset:2px}
 
 /* Shared bill (Dec 21, 2026): barchata.com/b/<code> */
 .bill-offer b{display:block;font-size:17px;margin-bottom:4px}

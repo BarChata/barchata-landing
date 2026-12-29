@@ -1933,6 +1933,81 @@
     if (live) waitTimer = setInterval(() => { if (document.visibilityState === 'visible') viewWaitSpot(code, true); }, 20000);
   }
 
+  // I'm here (Dec 28, 2026): barchata.com/here/<booking ref>, the button in a booking email. One tap tells the business they
+  // walked in (its register chimes), or that they're running late. Server: here_info, here_act, here_door.
+  const hereFromPath = () => { const m = location.pathname.match(/^\/here\/([A-Za-z0-9-]{10,24})\/?$/); return m ? m[1].toUpperCase() : null; };
+  const hereClock = (t, add) => { const x = String(t).split(':').map(Number), m = x[0] * 60 + x[1] + (add || 0), h = Math.floor(m / 60) % 24; return ((h + 11) % 12 + 1) + ':' + String(m % 60).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
+  const hereDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
+  // ref = null when they came through the door QR: no undo and no "running late" there
+  function hereHtml(h, ref) {
+    const v = h.venue || {}, name = esc(v.name || 'your booking');
+    const about = [h.what, h.with ? 'with ' + h.with : '', h.party > 1 ? 'party of ' + h.party : ''].filter(Boolean).join(' ');
+    const slot = '<p class="here-slot"><b>' + hereClock(h.time) + '</b>' + (about ? '<span>' + esc(about) + '</span>' : '') + '</p>';
+    const done = (t, sub) => '<div class="wait-card is-done"><p class="wait-kicker">' + name + '</p><h1>' + t + '</h1><p class="sub">' + sub + '</p></div>';
+    if (h.state === 'here') return '<div class="wait-card is-ready"><div class="wait-badge ok">' + CHECK_I + '</div><p class="wait-kicker">' + name + '</p><h1>They know you\'re here</h1>' +
+      '<p class="sub">' + (h.busy ? esc(h.with) + ' is finishing up with someone. Have a seat.' : h.with ? 'Have a seat. ' + esc(h.with) + ' will come and get you.' : 'Have a seat. Someone will be right with you.') + '</p>' + slot +
+      (ref && h.mine ? '<button type="button" class="linkbtn" id="hereUndo">Not here yet? Undo</button>' : '') + '</div>';
+    if (h.state === 'in') return done('Enjoy!', h.spot ? 'You\'re all set at ' + esc(h.spot) + '.' : 'You\'re all set.');
+    if (h.state === 'done') return done('Thanks for coming in', 'This visit is finished. See you next time.');
+    if (h.state === 'cancelled') return done('This booking was cancelled', 'Call ' + name + ' if that\'s not right.');
+    if (h.state === 'missed' || h.state === 'past') return done('This booking has passed', 'It was for ' + hereDay(h.date) + ' at ' + hereClock(h.time) + '. Talk to ' + name + ' to book again.');
+    if (h.state === 'early') return '<div class="wait-card"><p class="wait-kicker">' + name + '</p><h1>See you ' + (h.until < 1440 && h.until > 0 ? 'soon' : esc(hereDay(h.date).split(',')[0])) + '</h1>' + slot +
+      '<p class="muted wait-hint">' + esc(hereDay(h.date)) + '. ' + (h.on ? 'You can check in here from 2 hours before.' : 'Tell the front desk when you arrive.') + '</p></div>';
+    if (h.state === 'asked') return done('Not confirmed yet', 'Please talk to the front desk about your ' + hereClock(h.time) + ' request.');
+    // due today
+    if (!h.on) return '<div class="wait-card"><p class="wait-kicker">' + name + '</p><h1>Your booking today</h1>' + slot + '<p class="muted wait-hint">Tell the front desk when you arrive.</p></div>';
+    return '<div class="wait-card"><p class="wait-kicker">' + name + '</p>' + slot +
+      '<button type="button" class="btn here-go" id="hereGo">I\'m here</button><p class="muted wait-hint">Tap when you walk in. They\'ll know right away.</p></div>' +
+      '<div class="here-late"><b>' + (h.late ? 'You said ' + h.late + ' min late' : 'Running late?') + '</b><div>' + [5, 10, 15, 20, 30].map((n) => '<button type="button" data-late="' + n + '" aria-pressed="' + (h.late === n) + '"' + (h.late === n ? ' class="on"' : '') + '>' + n + ' min</button>').join('') + '</div>' +
+      (h.late ? '<p class="muted">They\'re expecting you around ' + hereClock(h.time, h.late) + '. <button type="button" class="linkbtn" data-late="0">I\'m on time after all</button></p>' : '') + '</div>';
+  }
+  async function viewHere(ref, quiet) {
+    if (!quiet) loading();
+    const { data: h, error } = await sb.rpc('here_info', { p_ref: ref });
+    if (hereFromPath() !== ref) return;
+    if (error && quiet) return; // a blip while waiting: keep what's on screen
+    if (error || !h) {
+      stopWaitTimer();
+      render(header() + '<div class="center"><div class="wait-badge off">' + CLOCK_I + '</div><h1>Booking not found</h1><p class="sub">Check the link in your email, or tell the front desk you\'re here.</p></div>');
+      return;
+    }
+    const paint = (x) => {
+      render(header() + hereHtml(x, ref) + '<div class="gap"></div>' + waitPlace(x.venue || {}) + appBanner());
+      const act = async (b, what, min) => {
+        document.querySelectorAll('#hereGo,#hereUndo,[data-late]').forEach((y) => { y.disabled = true; });
+        const { data, error: e } = await sb.rpc('here_act', { p_ref: ref, p_do: what, p_minutes: min == null ? null : min });
+        if (e || !data) { toast((e && e.message) || 'That didn\'t work. Tell the front desk you\'re here.'); paint(x); return; }
+        paint(data);
+      };
+      const goB = document.getElementById('hereGo'), un = document.getElementById('hereUndo');
+      if (goB) goB.onclick = () => act(goB, 'here');
+      if (un) un.onclick = () => act(un, 'undo');
+      document.querySelectorAll('[data-late]').forEach((b) => { b.onclick = () => act(b, 'late', Number(b.dataset.late)); });
+      stopWaitTimer();
+      if (x.state === 'here' || x.state === 'now') waitTimer = setInterval(() => { if (document.visibilityState === 'visible') viewHere(ref, true); }, 30000);
+    };
+    paint(h);
+  }
+  // At the door with a booking: the mobile or email they booked with
+  function hereAsk(code, v, back) {
+    render(header() + '<p class="wait-kicker">' + esc(v.name) + '</p><h1>Check in</h1><p class="sub">Enter the mobile number or email you booked with.</p><div class="gap"></div>' +
+      '<form class="stack" id="hdForm" novalidate><div class="field"><label for="hdQ">Mobile or email</label><input id="hdQ" type="text" inputmode="email" autocomplete="tel" autocapitalize="off" maxlength="160" placeholder="416 555 0199"></div>' +
+      '<p class="err" id="hdErr" role="alert"></p><button type="submit" class="btn here-go" id="hdGo">I\'m here</button></form>' +
+      (back ? '<div class="gap"></div><button type="button" class="linkbtn" id="hdBack">No booking? ' + esc(back.text) + '</button>' : '') + '<div class="gap"></div>' + waitPlace(v));
+    if (back) document.getElementById('hdBack').onclick = back.go;
+    document.getElementById('hdQ').focus();
+    document.getElementById('hdForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const $e = document.getElementById('hdErr'), q = document.getElementById('hdQ').value.trim(), b = document.getElementById('hdGo');
+      $e.textContent = '';
+      if (!q) { $e.textContent = 'Enter the mobile number or email you booked with'; return; }
+      b.disabled = true; b.textContent = 'Checking…';
+      const { data: h, error } = await sb.rpc('here_door', { p_code: code, p_contact: q });
+      if (error || !h || !h.found) { b.disabled = false; b.textContent = 'I\'m here'; $e.textContent = (error && error.message) || 'We don\'t see a booking today with that. Try the other one, or tell the person at the counter.'; return; }
+      render(header() + hereHtml(h, null) + '<div class="gap"></div>' + waitPlace(v) + appBanner());
+    };
+  }
+
   async function viewWaitJoin(code) {
     loading();
     const { data: j, error } = await sb.rpc('wait_join_info', { p_code: code });
@@ -1951,6 +2026,8 @@
       }
     } catch (e) {}
     const L = j.line || null; // a walk-in line: what they'd like instead of how many people
+    // the sign is for bookings only, or nobody can join from a phone right now: straight to checking in
+    if (j.booked && !j.open) { hereAsk(code, v, null); return; }
     if (!j.open) {
       render(header() + '<div class="center"><div class="wait-badge off">' + CLOCK_I + '</div><h1>' + esc(v.name || 'Waitlist') + '</h1>' +
         '<p class="sub">' + (L ? (j.self_join ? 'The line is closed right now.' : 'This place takes names in person.') + ' Please ask at the counter.' : (j.self_join ? 'The waitlist is closed right now.' : 'This place takes names at the host stand.') + ' Please see the host.') + '</p></div>' + waitPlace(v));
@@ -1970,7 +2047,7 @@
     for (let i = 1; i <= Math.min(maxP, 12); i++) sizes.push(i);
     render(header() +
       '<p class="wait-kicker">' + esc(v.name) + '</p><h1>' + joinText + '</h1>' +
-      '<p class="sub" id="wjQuote"></p><div class="gap"></div>' +
+      '<p class="sub" id="wjQuote"></p>' + (j.booked ? '<button type="button" class="here-have" id="wjHave">' + CHECK_I + '<span><b>I have a booking</b><small>Check in here</small></span></button>' : '') + '<div class="gap"></div>' +
       (j.note ? '<div class="card wait-note">' + esc(j.note) + '</div><div class="gap"></div>' : '') +
       '<form class="stack" id="wjForm" novalidate>' +
       '<div class="field"><label for="wjName">Your name</label><input id="wjName" autocomplete="given-name" maxlength="60" required></div>' +
@@ -2031,7 +2108,9 @@
       document.getElementById('wjSwap').textContent = useEmail ? 'Use my mobile instead' : 'No mobile? Use email instead';
     };
     paint();
-    document.getElementById('wjName').focus();
+    const have = document.getElementById('wjHave');
+    if (have) have.onclick = () => hereAsk(code, v, { text: joinText, go: () => viewWaitJoin(code) });
+    else document.getElementById('wjName').focus();
     document.getElementById('wjForm').onsubmit = async (e) => {
       e.preventDefault();
       const $err = document.getElementById('wjErr'); $err.textContent = '';
@@ -2265,6 +2344,8 @@
     if (/^\/s\/?$/i.test(location.pathname)) return viewCoaster(params); // printed coaster QR
     const spot = waitSpotFromPath();
     if (spot) return viewWaitSpot(spot); // a guest's spot on a waitlist: no account needed
+    const here = hereFromPath();
+    if (here) return viewHere(here); // "I'm here" from a booking email: no account needed
     const wjoin = waitJoinFromPath();
     if (wjoin) return viewWaitJoin(wjoin); // join a waitlist from the QR at the door
     const gift = giftCodeFromPath();
