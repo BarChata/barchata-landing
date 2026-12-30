@@ -115,6 +115,10 @@
       "destination": "/api/site?slug=:slug"
     },
     {
+      "source": "/book/:slug",
+      "destination": "/api/book?slug=:slug"
+    },
+    {
       "source": "/g/:code",
       "destination": "/app"
     },
@@ -208,6 +212,10 @@
   ],
   "functions": {
     "api/site.js": {
+      "includeFiles": "app/config.js",
+      "maxDuration": 10
+    },
+    "api/book.js": {
       "includeFiles": "app/config.js",
       "maxDuration": 10
     },
