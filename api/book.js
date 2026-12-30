@@ -30,21 +30,28 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}input,textarea{width:1
 .bar{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 20px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}.b{min-height:54px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;display:grid;place-items:center;text-align:center;text-decoration:none}.b.go{flex:1;background:var(--a);color:var(--on);border-color:transparent;font-weight:700;font-size:17px}.b.ink{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.b:disabled{opacity:.5;cursor:default}
 .by{padding:12px 0 16px;text-align:center;font-size:13px;color:var(--mute)}.by a{display:inline-flex;align-items:center;gap:7px;min-height:24px;text-decoration:none}.by img{width:16px;height:16px;object-fit:contain}
 .ok{width:68px;height:68px;border-radius:50%;background:var(--a);color:var(--on);display:grid;place-items:center}.end{margin:auto 0;display:grid;gap:16px}.end h1{font-size:38px;letter-spacing:-.03em;overflow-wrap:anywhere}.end .w{font-size:19px;font-weight:600}
+/* photos and reviews (Dec 30, 2026) */
+.rate{padding:0;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;text-align:left;width:fit-content}.rate b{font-weight:800}.rate u{text-underline-offset:3px;color:var(--mute);font-weight:400}.st{display:inline-flex;gap:1px;color:#B45309}[data-mode=dark] .st{color:#FBBF24}.st svg{width:17px;height:17px}.st .no{color:var(--line)}
+.shots{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px 6px;scroll-snap-type:x proximity;scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots button{padding:0;flex:none;width:132px;height:164px;border-radius:16px;overflow:hidden;background:var(--card);scroll-snap-align:start;scroll-margin-left:20px}.shots img,.big img{display:block;width:100%;height:100%;object-fit:cover}
+.big{position:relative;border-radius:20px;overflow:hidden;background:var(--card);height:min(56vh,520px)}.big img{object-fit:contain}.turn{display:flex;align-items:center;justify-content:space-between;gap:10px}.turn button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px;line-height:1}
+.rv{border-top:1px solid var(--line);padding:16px 0 2px;display:grid;gap:6px}.rv p{overflow-wrap:anywhere}.rv .who{font-size:14.5px;color:var(--mute)}.rv blockquote{margin:4px 0 0;padding:12px 14px;border-radius:14px;background:var(--card);font-size:15px;overflow-wrap:anywhere}.score{display:flex;align-items:center;gap:14px}.score b{font-size:52px;line-height:1;font-weight:800;letter-spacing:-.03em}
 @media(min-width:700px){.p{min-height:0;margin:40px auto;border:1px solid var(--line);border-radius:28px;background:var(--bg)}main{min-height:460px}}
 @media(max-width:350px){.times{grid-template-columns:1fr 1fr}main,.top,.bar{padding-left:14px;padding-right:14px}}
 `;
 
-const shell = ({ title, desc, canonical, body, accent, index }) => `<!DOCTYPE html><html lang="en" data-mode="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(title)}</title>${desc ? `<meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}"><meta name="twitter:card" content="summary"><link rel="canonical" href="${esc(canonical)}">` : ""}${index ? "" : `<meta name="robots" content="noindex">`}<link rel="icon" href="/favicon-32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet"><style>${CSS(accent)}</style><script>try{if(localStorage.getItem("bc_book_mode")==="dark")document.documentElement.dataset.mode="dark"}catch(e){}</script></head><body>${body}</body></html>`;
+const shell = ({ title, desc, canonical, body, accent, index, image }) => `<!DOCTYPE html><html lang="en" data-mode="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(title)}</title>${desc ? `<meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}">${image ? `<meta property="og:image" content="${esc(image)}">` : ""}<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}"><link rel="canonical" href="${esc(canonical)}">` : ""}${index ? "" : `<meta name="robots" content="noindex">`}<link rel="icon" href="/favicon-32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet"><style>${CSS(accent)}</style><script>try{if(localStorage.getItem("bc_book_mode")==="dark")document.documentElement.dataset.mode="dark"}catch(e){}</script></head><body>${body}</body></html>`;
 const by = `<div class="by"><a href="https://barchata.com"><img src="/assets/barchata-icon.png" alt="">Powered by BarChata</a></div>`;
 
 function page(d, slug) {
   const b = d.book, svc = b.services || [], who = b.who || [], accent = /^#[0-9a-f]{6}$/i.test(d.colour || "") ? d.colour : "#16150F";
   const where = [d.address, d.city].filter(Boolean).filter((x, i, a) => !i || !String(a[0]).toLowerCase().includes(String(x).toLowerCase())).join(", ");
-  const cfg = { slug: "book/" + slug, name: d.name, where, phone: d.phone || "", t: !!b.tables, max: Math.min(b.seats || 8, 12), s: svc.map((x) => ({ i: x.id, n: x.name, m: x.minutes, p: x.price_cents, g: (x.options || []).map((g) => ({ i: g.id, n: g.name, a: g.min, z: g.max, o: g.o })) })), w: who.map((x) => ({ i: x.id, n: x.name, s: x.item_ids, own: x.own || null })), place: who.length > 0 && who.every((x) => x.kind === "place"), go: !!b.travel && !who.some((x) => x.kind === "person"), d: b.today, l: b.last, now: !!b.now, fill: !!d.fill, policy: b.policy || "" };
+  const shots = (d.photos || []).filter((x) => /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\//.test(x.url || ""));
+  const cfg = { slug: "book/" + slug, name: d.name, where, phone: d.phone || "", t: !!b.tables, max: Math.min(b.seats || 8, 12), s: svc.map((x) => ({ i: x.id, n: x.name, m: x.minutes, p: x.price_cents, g: (x.options || []).map((g) => ({ i: g.id, n: g.name, a: g.min, z: g.max, o: g.o })) })), w: who.map((x) => ({ i: x.id, n: x.name, s: x.item_ids, own: x.own || null })), place: who.length > 0 && who.every((x) => x.kind === "place"), go: !!b.travel && !who.some((x) => x.kind === "person"), d: b.today, l: b.last, now: !!b.now, fill: !!d.fill, policy: b.policy || "",
+    ph: shots.map((x) => ({ u: x.url, c: x.caption || "", i: x.item, w: x.who })), rv: d.stars && d.stars.n ? { n: d.stars.n, a: Number(d.stars.avg), l: d.stars.list || [] } : null };
   // black on dark would vanish, so a business with no colour of its own gets the page's ink instead
   const plain = accent === "#16150F" ? "<style>:root{--a:var(--ink);--on:var(--bg)}</style>" : "";
   const logo = /^https:\/\//.test(d.logo || "") ? `<img src="${esc(d.logo)}" alt="">` : `<i aria-hidden="true">${esc((String(d.name || "B").match(/[\p{L}\p{N}]/u) || ["B"])[0].toUpperCase())}</i>`;
-  return shell({ title: `Book ${d.name}${d.city ? ` in ${d.city}` : ""}`, desc: `See open times at ${d.name} and book online. No account needed.`, canonical: `https://barchata.com/book/${slug}`, accent, index: !d.demo,
+  return shell({ title: `Book ${d.name}${d.city ? ` in ${d.city}` : ""}`, desc: `See open times at ${d.name} and book online. No account needed.`, canonical: `https://barchata.com/book/${slug}`, accent, index: !d.demo, image: shots.length ? shots[0].url : "",
     body: `${plain}<div class="p"><header class="top">${logo}<div><b>${esc(d.name)}</b><small>${esc(where)}</small></div><button type="button" id="mode" aria-label="Switch light or dark"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></header>
 <main id="m" tabindex="-1"><p class="m">Loading open times…</p><noscript><p>Turn on JavaScript to book${d.phone ? `, or call ${esc(d.phone)}` : ""}.</p></noscript></main><div class="bar" id="bar" hidden></div>${by}</div>
 <script>(${client.toString()})(${js(cfg)},${js(URL_)},${js(ANON)},${js(API)})</script>` });
@@ -60,7 +67,7 @@ function client(C, U, K, API) {
   var clock = function (t) { var h = +t.slice(0, 2); return ((h + 11) % 12 + 1) + ":" + t.slice(3) + (h % 24 < 12 ? " AM" : " PM"); }, long = function (m) { return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : ""); }, cash = function (c) { return c ? "$" + (c / 100).toFixed(c % 100 ? 2 : 0) : ""; };
   var full = function (d) { return say(d, { weekday: "long", month: "long", day: "numeric" }); };
   var ask1 = C.t || C.s.length > 1 || C.w.length > 1, start = ask1 ? 1 : C.s.length && C.s[0].g.length ? 7 : 2; // with one service and one person there is nothing to choose
-  var st = { step: start, items: C.s.length ? [C.s[0].i] : [], opts: {}, many: false, who: C.w.length === 1 ? C.w[0].i : null, party: Math.min(2, C.max), from: C.d, day: null, time: null }, F = { n: "", c: "", a: "", o: "", w: "" }, got = {}, run = 0, look = 0, state = "wait", all = false, note = "", sending = false, made = null, part = "any", wanted = null;
+  var st = { step: start, items: C.s.length ? [C.s[0].i] : [], opts: {}, many: false, who: C.w.length === 1 ? C.w[0].i : null, party: Math.min(2, C.max), from: C.d, day: null, time: null }, F = { n: "", c: "", a: "", o: "", w: "" }, got = {}, run = 0, look = 0, state = "wait", all = false, note = "", sending = false, made = null, part = "any", wanted = null, shot = 0;
   var picked = function () { return st.items.map(function (i) { return C.s.filter(function (x) { return x.i === i; })[0]; }).filter(Boolean); }, who = function () { return C.w.filter(function (x) { return x.i === st.who; })[0]; }, does = function (w) { return !w.s || st.items.every(function (i) { return w.s.indexOf(i) >= 0; }); };
   // the option groups for what they picked; the same group on two services shows once
   var groups = function () { var seen = {}, out = []; picked().forEach(function (x) { x.g.forEach(function (g) { if (!seen[g.i]) { seen[g.i] = 1; out.push(g); } }); }); return out; };
@@ -101,7 +108,29 @@ function client(C, U, K, API) {
     }).catch(function () { if (mine !== run) return; state = "bad"; if (st.step === 2) draw(); });
   }
 
+  // ---- their work, and what people say
+  function stars(n) { var s = el("span", null, "st"); s.setAttribute("role", "img"); s.setAttribute("aria-label", n + " out of 5 stars"); for (var i = 1; i <= 5; i++) s.innerHTML += '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"' + (i > Math.round(n) ? ' class="no"' : "") + '><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>'; return s; }
+  function count(n) { return n + (n === 1 ? " review" : " reviews"); }
+  function proud() {
+    if (C.rv) { var r = btn(null, "rate", function () { step(8); }); put(M, put(r, stars(C.rv.a), el("b", C.rv.a.toFixed(1)), el("u", count(C.rv.n)))); }
+    if (C.ph.length) { var S = el("div", null, "shots"); S.setAttribute("role", "group"); S.setAttribute("aria-label", "Photos of our work"); C.ph.forEach(function (p, i) { var b = btn(null, null, function () { shot = i; step(9); }), im = el("img"); im.src = p.u; im.alt = p.c || "Photo " + (i + 1); im.decoding = "async"; if (i > 3) im.loading = "lazy"; im.onerror = function () { b.remove(); if (!S.children.length) S.remove(); }; put(S, put(b, im)); }); put(M, S); }
+  }
+  function eight() {
+    put(M, el("h1", "What people say")); var s = el("div", null, "score"), t = el("div"); put(s, el("b", C.rv.a.toFixed(1)), put(t, stars(C.rv.a), el("p", count(C.rv.n), "m"))); put(M, s);
+    C.rv.l.forEach(function (r) { var x = el("div", null, "rv"); put(x, stars(r.rating), el("p", r.words), el("p", [r.name, r.with ? "saw " + r.with : "", say(r.at, { month: "long", year: "numeric" }), r.visit ? "Booked here" : "On BarChata"].filter(Boolean).join(" · "), "who")); if (r.reply) { var q = el("blockquote"); put(q, el("b", C.name + ": "), document.createTextNode(r.reply)); put(x, q); } put(M, x); });
+    if (C.rv.n > C.rv.l.length) put(M, el("p", C.rv.l.length ? "The rest left stars only, or are older." : "Stars only so far, no words yet.", "fine"));
+    bar(null, "Back to booking", function () { history.back(); });
+  }
+  function nine() {
+    var p = C.ph[shot], s = C.s.filter(function (x) { return x.i === p.i; })[0], w = C.w.filter(function (x) { return x.i === p.w; })[0]; if (w && s && w.s && w.s.indexOf(s.i) < 0) w = null;
+    var h = el("h1", p.c || (s ? s.n : "Our work")), B1 = el("div", null, "big"), im = el("img"); im.src = p.u; im.alt = p.c || "Photo " + (shot + 1); put(M, h, put(B1, im)); if (w) put(M, el("p", "By " + w.n, "m"));
+    if (C.ph.length > 1) { var T = el("div", null, "turn"), go = function (n) { return function () { shot = (shot + n + C.ph.length) % C.ph.length; draw(); }; }, a = btn("‹", null, go(-1)), z = btn("›", null, go(1)); a.setAttribute("aria-label", "Photo before"); z.setAttribute("aria-label", "Next photo"); put(M, put(T, a, el("span", (shot + 1) + " of " + C.ph.length, "m"), z)); }
+    if (s) bar(function () { history.back(); }, "Book " + s.n + (w ? " with " + w.n : ""), function () { st.items = [s.i]; st.many = false; st.who = w ? w.i : C.w.length === 1 ? C.w[0].i : null; fresh(); changed(); step(groups().length ? 7 : 2); });
+    else bar(null, "Back to booking", function () { history.back(); });
+  }
+
   function one() {
+    proud();
     put(M, el("h1", C.t ? "How many people?" : C.s.length ? "What would you like?" : C.place ? "Which one?" : "With who?"));
     if (C.t) { var n = []; for (var i = 1; i <= C.max; i++) n.push({ v: i, n: String(i) }); put(M, named(radios(el("div", null, "pick n"), n, st.party, function (v) { st.party = v; changed(); }), "How many people")); if (C.phone) put(M, call("More than " + C.max + "? Call us at ")); }
     if (C.s.length) {
@@ -120,6 +149,7 @@ function client(C, U, K, API) {
   // rows you can tick on and off
   function ticks(list, pick, cls) { var box = el("div", null, cls); box.setAttribute("role", "group"); list.forEach(function (x) { var b = btn(null, null, function () { pick(x.v); draw(); }); put.apply(null, [b].concat(x.face)); b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", String(!!x.on)); b.dataset.k = x.v; put(box, b); }); return box; }
   function seven() {
+    if (start === 7) proud();
     put(M, el("h1", "Make it yours"), el("p", what() + ", " + total(), "m"));
     groups().forEach(function (g) {
       var one = g.z === 1, put1 = function (v) { var was = st.opts[v], n = g.o.filter(function (o) { return st.opts[o.id]; }).length; if (one) { g.o.forEach(function (o) { delete st.opts[o.id]; }); if (!was || g.a) st.opts[v] = true; } else if (was) delete st.opts[v]; else if (!g.z || n < g.z) st.opts[v] = true; changed(); };
@@ -132,6 +162,7 @@ function client(C, U, K, API) {
   function call(t) { var p = el("p", t, "m"), a = el("a", C.phone); a.href = "tel:" + C.phone.replace(/[^\d+]/g, ""); a.style.cssText = "font-weight:700;white-space:nowrap"; return put(p, a, document.createTextNode(".")); }
 
   function two() {
+    if (start === 2) proud();
     put(M, el("h1", "When works?"));
     if (note) { var q = el("p", note, "err"); q.setAttribute("role", "alert"); put(M, q); }
     if (st.items.length) put(M, el("p", what() + ", " + total(), "m"));
@@ -208,7 +239,7 @@ function client(C, U, K, API) {
     put(E, btn("Book another", "b", function () { location.reload(); })); put(M, E); B.hidden = true;
   }
   function bar(back, t, f, off) { B.textContent = ""; B.hidden = false; if (back) put(B, btn("Back", "b", back)); var g = btn(t, "b go", f); g.disabled = !!off; put(B, g); }
-  function draw(moved) { var id = document.activeElement, keep = !moved && id && M.contains(id) ? id.getAttribute("aria-label") || id.textContent : null; M.textContent = ""; [null, one, two, three, done, want, wantDone, seven][st.step](); if (moved) { window.scrollTo(0, 0); M.focus({ preventScroll: true }); } else if (keep) [].some.call(M.querySelectorAll("button"), function (b) { if ((b.getAttribute("aria-label") || b.textContent) === keep && !b.disabled) { b.focus({ preventScroll: true }); return true; } return false; }); }
+  function draw(moved) { var id = document.activeElement, keep = !moved && id && M.contains(id) ? id.getAttribute("aria-label") || id.textContent : null; M.textContent = ""; [null, one, two, three, done, want, wantDone, seven, eight, nine][st.step](); if (moved) { window.scrollTo(0, 0); M.focus({ preventScroll: true }); } else if (keep) [].some.call(M.querySelectorAll("button"), function (b) { if ((b.getAttribute("aria-label") || b.textContent) === keep && !b.disabled) { b.focus({ preventScroll: true }); return true; } return false; }); }
   fresh(); load(); draw();
 }
 

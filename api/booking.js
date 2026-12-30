@@ -4,7 +4,7 @@ const { esc, js, shell, by, URL_, API, ANON } = require("./book.js").kit;
 const CHANGE = API.replace(/\/site$/, "/change");
 
 const CSS = `<style>.when{font-size:42px;line-height:1.02;letter-spacing:-.035em}.act{display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:10px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:left;text-decoration:none}.act svg{flex:none}.act b{display:block;font-size:17px}.act small{display:block;font-size:14.5px;color:var(--mute)}
-.said{padding:13px 16px;border-radius:14px;background:var(--card);border:1px solid var(--ink);font-weight:600}.rows{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:6px}.rows div{display:flex;justify-content:space-between;gap:16px}.rows b{text-align:right;overflow-wrap:anywhere}.sw{flex:none;margin-left:auto;width:50px;height:30px;border-radius:99px;background:var(--mute);position:relative}.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .15s}[aria-checked=true] .sw{background:var(--ink)}[aria-checked=true] .sw:after{transform:translateX(20px)}@media(prefers-reduced-motion:reduce){.sw:after{transition:none}}@media(max-width:350px){.when{font-size:34px}}</style>`;
+.said{padding:13px 16px;border-radius:14px;background:var(--card);border:1px solid var(--ink);font-weight:600}.rows{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:6px}.rows div{display:flex;justify-content:space-between;gap:16px}.rows b{text-align:right;overflow-wrap:anywhere}.sw{flex:none;margin-left:auto;width:50px;height:30px;border-radius:99px;background:var(--mute);position:relative}.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .15s}[aria-checked=true] .sw{background:var(--ink)}[aria-checked=true] .sw:after{transform:translateX(20px)}.five{display:flex;gap:4px;margin:0 -6px}.five button{width:52px;height:52px;display:grid;place-items:center;color:var(--line)}.five button.on{color:#B45309}[data-mode=dark] .five button.on{color:#FBBF24}.five svg{width:38px;height:38px}.how{display:grid;gap:12px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}.how h2{margin:0;font-size:20px}.how textarea{background:var(--bg)}.how .b{border:0;background:var(--ink);color:var(--bg)}.how .b:disabled{opacity:.45}.how blockquote{margin:0;padding:12px 14px;border-radius:14px;background:var(--bg);overflow-wrap:anywhere}.lnk{padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px;color:var(--mute);width:fit-content}@media(prefers-reduced-motion:reduce){.sw:after{transition:none}}@media(max-width:350px){.when{font-size:34px}}</style>`;
 
 function page(d, code) {
   const v = d.venue || {}, accent = /^#[0-9a-fA-F]{6}$/.test(v.colour || "") ? v.colour : "#16150F";
@@ -38,11 +38,32 @@ function client(D, code, U, K, CHANGE) {
   function call(t) { if (!V.phone) return null; var p = el("p", t, "m"), a = el("a", V.phone); a.href = "tel:" + V.phone.replace(/[^\d+]/g, ""); a.style.cssText = "font-weight:700;white-space:nowrap"; return put(p, a, document.createTextNode(".")); }
   function when(cut) { var h = el("h1", null, "when"); put(h, document.createTextNode(short(D.date)), el("br"), document.createTextNode(clock(D.time))); if (cut) h.style.cssText = "text-decoration:line-through;text-decoration-thickness:3px;color:var(--mute)"; return h; }
 
+  // how it was: 1 to 5 stars and a few words. They can change it from the same link.
+  var RV = { r: D.review && D.review.rating || 0, w: D.review && D.review.words || "", edit: !(D.review && D.review.rating), note: "", quiet: false };
+  function how() {
+    var q = D.review; if (!q || !q.can) return; var X = el("section", null, "how"), S = el("div", null, "five"), names = ["Bad", "Not great", "Okay", "Good", "Great"];
+    put(X, el("h2", RV.edit ? "How was it" + (D.with ? " with " + D.with : "") + "?" : "Thanks. Your review is up."));
+    S.setAttribute("role", RV.edit ? "radiogroup" : "img"); S.setAttribute("aria-label", RV.edit ? "Stars" : RV.r + " out of 5 stars");
+    [1, 2, 3, 4, 5].forEach(function (n) { var b = btn(null, n <= RV.r ? "on" : "", function () { if (!RV.edit) return; RV.r = n; RV.note = ""; draw(); var x = M.querySelectorAll(".five button")[n - 1]; if (x) x.focus({ preventScroll: true }); }); b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>'; if (RV.edit) { b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(n === RV.r)); b.setAttribute("aria-label", n + (n === 1 ? " star, " : " stars, ") + names[n - 1]); } else b.disabled = true; put(S, b); }); put(X, S);
+    if (!RV.edit) { if (RV.w) put(X, el("p", RV.w)); if (q.reply) { var a = el("blockquote"); put(a, el("b", V.name + ": "), document.createTextNode(q.reply)); put(X, a); } put(X, btn("Change it", "lnk", function () { RV.edit = true; draw(); })); put(M, X); return; }
+    if (RV.r) {
+      var l = el("label", "Tell people more (optional)"), t = el("textarea"); t.maxLength = 600; t.rows = 3; t.value = RV.w; t.oninput = function () { RV.w = t.value; }; put(l, t); put(X, l, el("p", "Your first name shows with it. Please leave out anything private.", "fine"));
+      var g = btn("Post my review", "b", function () { if (busy) return; busy = true; g.disabled = true; g.textContent = "Posting…";
+        fetch(U + "/rest/v1/rpc/mine_review", { method: "POST", headers: { "Content-Type": "application/json", apikey: K, Authorization: "Bearer " + K }, body: JSON.stringify({ p_code: code, p_rating: RV.r, p_words: RV.w }) }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok || !j) { var e = new Error(j && j.code === "P0001" ? j.message : ""); throw e; } return j; }); })
+          .then(function (j) { D.review = j; RV.w = j.words || ""; RV.edit = false; RV.note = ""; }).catch(function (e) { RV.note = e.message || "That didn't go through. Check your internet and try again."; }).then(function () { busy = false; draw(); }); });
+      put(X, g);
+    }
+    if (RV.note) { var e = el("p", RV.note, "err"); e.setAttribute("role", "alert"); put(X, e); }
+    if (!q.rating) put(X, RV.quiet ? el("p", "Okay. " + V.name + " won't ask you for reviews again.", "fine") : btn("Don't ask me for reviews", "lnk", function () { rpc("mine_review_quiet", { p_code: code }).then(function () { RV.quiet = true; draw(); }).catch(function () { RV.note = "That didn't go through. Try again."; draw(); }); }));
+    put(M, X);
+  }
+
   function home() {
     if (said) { var n = el("p", said, "said"); n.setAttribute("role", "status"); put(M, n); }
     var over = { cancelled: "This booking is cancelled.", declined: V.name + " couldn't take this booking.", done: "All done. Thanks for coming in.", missed: "This booking was missed.", past: "This booking's time has passed.", offered: V.name + " suggested another time. Open the message they sent you to answer." }[D.state];
     put(M, el("p", what(), "m"), when(D.state === "cancelled" || D.state === "declined"));
     if (over && !(said && D.state === "cancelled")) put(M, el("p", over));
+    how();
     if (D.state === "asked") put(M, el("p", V.name + " still has to confirm this time. You'll hear from them soon."));
     var R = el("div", null, "rows"), row = function (a, b) { put(R, put(el("div"), el("span", a, "m"), el("b", b))); };
     if (D.deposit) row("Deposit paid", "$" + Number(D.deposit).toFixed(D.deposit % 1 ? 2 : 0)); if (V.address) row("Where", V.address); row("Booking number", D.ref.replace(/-/g, "\u2011")); put(M, R);
