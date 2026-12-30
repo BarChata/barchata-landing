@@ -115,6 +115,10 @@
       "destination": "/api/site?slug=:slug"
     },
     {
+      "source": "/spot/:code",
+      "destination": "/api/spot?code=:code"
+    },
+    {
       "source": "/booking/:code",
       "destination": "/api/booking?code=:code"
     },
@@ -220,6 +224,10 @@
       "maxDuration": 10
     },
     "api/book.js": {
+      "includeFiles": "app/config.js",
+      "maxDuration": 10
+    },
+    "api/spot.js": {
       "includeFiles": "app/config.js",
       "maxDuration": 10
     },

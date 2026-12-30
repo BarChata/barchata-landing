@@ -40,7 +40,7 @@ const by = `<div class="by"><a href="https://barchata.com"><img src="/assets/bar
 function page(d, slug) {
   const b = d.book, svc = b.services || [], who = b.who || [], accent = /^#[0-9a-f]{6}$/i.test(d.colour || "") ? d.colour : "#16150F";
   const where = [d.address, d.city].filter(Boolean).filter((x, i, a) => !i || !String(a[0]).toLowerCase().includes(String(x).toLowerCase())).join(", ");
-  const cfg = { slug: "book/" + slug, name: d.name, where, phone: d.phone || "", t: !!b.tables, max: Math.min(b.seats || 8, 12), s: svc.map((x) => ({ i: x.id, n: x.name, m: x.minutes, p: x.price_cents })), w: who.map((x) => ({ i: x.id, n: x.name, s: x.item_ids })), place: who.length > 0 && who.every((x) => x.kind === "place"), go: !!b.travel && !who.some((x) => x.kind === "person"), d: b.today, l: b.last, now: !!b.now, policy: b.policy || "" };
+  const cfg = { slug: "book/" + slug, name: d.name, where, phone: d.phone || "", t: !!b.tables, max: Math.min(b.seats || 8, 12), s: svc.map((x) => ({ i: x.id, n: x.name, m: x.minutes, p: x.price_cents })), w: who.map((x) => ({ i: x.id, n: x.name, s: x.item_ids })), place: who.length > 0 && who.every((x) => x.kind === "place"), go: !!b.travel && !who.some((x) => x.kind === "person"), d: b.today, l: b.last, now: !!b.now, fill: !!d.fill, policy: b.policy || "" };
   // black on dark would vanish, so a business with no colour of its own gets the page's ink instead
   const plain = accent === "#16150F" ? "<style>:root{--a:var(--ink);--on:var(--bg)}</style>" : "";
   const logo = /^https:\/\//.test(d.logo || "") ? `<img src="${esc(d.logo)}" alt="">` : `<i aria-hidden="true">${esc((String(d.name || "B").match(/[\p{L}\p{N}]/u) || ["B"])[0].toUpperCase())}</i>`;
@@ -60,7 +60,7 @@ function client(C, U, K, API) {
   var clock = function (t) { var h = +t.slice(0, 2); return ((h + 11) % 12 + 1) + ":" + t.slice(3) + (h % 24 < 12 ? " AM" : " PM"); }, long = function (m) { return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : ""); }, cash = function (c) { return c ? "$" + (c / 100).toFixed(c % 100 ? 2 : 0) : ""; };
   var full = function (d) { return say(d, { weekday: "long", month: "long", day: "numeric" }); };
   var ask1 = C.t || C.s.length > 1 || C.w.length > 1; // with one service and one person there is nothing to choose
-  var st = { step: ask1 ? 1 : 2, item: C.s.length ? C.s[0].i : null, who: C.w.length === 1 ? C.w[0].i : null, party: Math.min(2, C.max), from: C.d, day: null, time: null }, F = { n: "", c: "", a: "", o: "", w: "" }, got = {}, run = 0, look = 0, state = "wait", all = false, note = "", sending = false, made = null;
+  var st = { step: ask1 ? 1 : 2, item: C.s.length ? C.s[0].i : null, who: C.w.length === 1 ? C.w[0].i : null, party: Math.min(2, C.max), from: C.d, day: null, time: null }, F = { n: "", c: "", a: "", o: "", w: "" }, got = {}, run = 0, look = 0, state = "wait", all = false, note = "", sending = false, made = null, part = "any", wanted = null;
   var svc = function () { return C.s.filter(function (x) { return x.i === st.item; })[0]; }, who = function () { return C.w.filter(function (x) { return x.i === st.who; })[0]; }, does = function (w) { return !w.s || !st.item || w.s.indexOf(st.item) >= 0; };
   var what = function () { return (C.t ? "Table for " + st.party : svc() ? svc().n : "Your booking") + (who() ? " with " + who().n : ""); };
   // the phone's back button goes back a question, not off the page
@@ -119,6 +119,7 @@ function client(C, U, K, API) {
     else if (state === "bad") put(T, el("p", "We couldn't load the times. Check your internet.", "m"), btn("Try again", "b", function () { load(); draw(); }));
     else if (!st.day) { put(T, el("p", look > 0 ? "Nothing is open online right now." : "Nothing is open these days.", "m")); if (who() && C.w.length > 1) put(T, btn(C.place ? "Try any" : "Try anyone", "b", function () { st.who = null; changed(); draw(); })); else if (C.phone) put(T, call("Call us at ")); }
     else [["Morning", "00:00", "12:00"], ["Afternoon", "12:00", "17:00"], ["Evening", "17:00", "99:00"]].forEach(function (g) { var l = got[st.day].filter(function (t) { return t >= g[1] && t < g[2]; }); if (!l.length) return; var x = el("div", null, "times"); l.forEach(function (t) { var b = btn(clock(t), null, function () { st.time = t; note = ""; draw(); }); b.setAttribute("aria-pressed", t === st.time); put(x, b); }); put(T, el("h2", g[0]), x); });
+    if (C.fill && state === "ok") put(M, btn("None of these work? Tell me if a time opens", "b", function () { step(5); }));
     bar(ask1 ? function () { history.back(); } : null, st.time ? "Take " + clock(st.time) : "Pick a time", function () { note = ""; step(3); }, !st.time);
   }
 
@@ -146,6 +147,26 @@ function client(C, U, K, API) {
     });
   }
 
+  // nothing works for them: we tell them when someone cancels
+  function want() {
+    put(M, el("h1", "We'll tell you if a time opens"), el("p", what() + ". When someone cancels, you get a message. The first yes gets it.", "m"));
+    var f = el("form"); f.noValidate = true; f.style.cssText = "display:grid;gap:14px"; put(M, el("h2", "What time of day?"), named(radios(el("div", null, "pick"), [["any", "Any time"], ["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]].map(function (x) { return { v: x[0], n: x[1] }; }), part, function (v) { part = v; }), "What time of day"));
+    [["n", "Your name", "name", 60], ["c", "Mobile or email", "on", 160]].forEach(function (x) { var l = el("label", x[1]), i = el("input"); i.name = x[0]; i.value = F[x[0]]; i.autocomplete = x[2]; i.maxLength = x[3]; i.autocapitalize = x[0] === "c" ? "off" : "words"; i.oninput = function () { F[x[0]] = i.value; }; put(l, i); put(f, l); });
+    var hp = el("label", "Leave this empty", "hp"), hi = el("input"); hi.tabIndex = -1; hi.autocomplete = "off"; hi.oninput = function () { F.w = hi.value; }; hp.setAttribute("aria-hidden", "true"); put(hp, hi);
+    var e = el("p", null, "err"), s = el("button"), fine = el("p", "We only message you about open times here. You can stop it any time. ", "fine"), pr = el("a", "Privacy"); e.setAttribute("role", "alert"); s.type = "submit"; s.hidden = true; pr.href = "https://barchata.com/privacy"; pr.target = "_blank"; pr.rel = "noopener"; put(f, hp, e, s, put(fine, pr));
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); if (sending) return; e.textContent = ""; var n = F.n.trim(), c = F.c.trim(), mail = c.indexOf("@") >= 0, bad = function (t, k) { e.textContent = t; f.elements[k].focus(); };
+      if (n.length < 2) return bad("Type your name.", "n"); if (mail ? !/^\S+@\S+\.\S{2,}$/.test(c) : c.replace(/\D/g, "").length < 10) return bad("Check your mobile number or email.", "c");
+      sending = true; var g = B.querySelector(".go"), k = B.querySelector(".b:not(.go)"); g.disabled = k.disabled = true; g.textContent = "Saving…";
+      fetch(API.replace(/\/site$/, "/spot"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "want", slug: C.slug, item: st.item, who: st.who, party: C.t ? st.party : 1, part: part, name: n, phone: mail ? "" : c, email: mail ? c : "", web: F.w }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || ""); return j; }); }).then(function (j) { sending = false; wanted = j.to; try { history.replaceState({ s: 2 }, ""); } catch (x) { /* fine without */ } st.step = 6; draw(true); }).catch(function (x) { sending = false; g.disabled = k.disabled = false; g.textContent = "Tell me"; e.textContent = x.message && x.message !== "Failed to fetch" && !/network|load failed/i.test(x.message) ? x.message : "That didn't go through. Check your internet and try again."; });
+    };
+    put(M, f); bar(function () { history.back(); }, "Tell me", function () { s.click(); });
+  }
+  function wantDone() {
+    var k = el("div", null, "ok"), E = el("div", null, "end"); k.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+    put(E, k, el("h1", "We'll let you know"), el("p", what(), "w"), el("p", "If a time opens before " + full(add(wanted, 1)) + ", you get a message. You're not booked yet.", "m"), btn("Back to the open times", "b", function () { st.step = 2; look = -1; load(); draw(true); })); put(M, E); B.hidden = true;
+  }
+
   function done() {
     var j = made, k = el("div", null, "ok"), E = el("div", null, "end"); k.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
     var w = (C.t ? "Table for " + st.party : svc() ? svc().n : "Booking"), first = F.n.trim().split(/\s+/)[0], l = el("p", full(j.date) + " at " + clock(j.time), "w"); put(l, el("br"), document.createTextNode(w + (j.with ? " with " + j.with : "")));
@@ -157,11 +178,11 @@ function client(C, U, K, API) {
       else { a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(w + " at " + C.name) + "&dates=" + s + "/" + z + "&details=" + encodeURIComponent("Booking " + j.ref) + "&location=" + encodeURIComponent(C.where); a.target = "_blank"; a.rel = "noopener"; }
       put(E, a);
     }
-    if (j.code) { var ch = el("a", "Move or cancel it", "b"); ch.href = "/booking/" + j.code; put(E, ch); }
+    if (j.code) { var ch = el("a", C.fill ? "Move, cancel, or get a sooner time" : "Move or cancel it", "b"); ch.href = "/booking/" + j.code; put(E, ch); }
     put(E, btn("Book another", "b", function () { location.reload(); })); put(M, E); B.hidden = true;
   }
   function bar(back, t, f, off) { B.textContent = ""; B.hidden = false; if (back) put(B, btn("Back", "b", back)); var g = btn(t, "b go", f); g.disabled = !!off; put(B, g); }
-  function draw(moved) { var id = document.activeElement, keep = !moved && id && M.contains(id) ? id.getAttribute("aria-label") || id.textContent : null; M.textContent = ""; [null, one, two, three, done][st.step](); if (moved) { window.scrollTo(0, 0); M.focus({ preventScroll: true }); } else if (keep) [].some.call(M.querySelectorAll("button"), function (b) { if ((b.getAttribute("aria-label") || b.textContent) === keep && !b.disabled) { b.focus({ preventScroll: true }); return true; } return false; }); }
+  function draw(moved) { var id = document.activeElement, keep = !moved && id && M.contains(id) ? id.getAttribute("aria-label") || id.textContent : null; M.textContent = ""; [null, one, two, three, done, want, wantDone][st.step](); if (moved) { window.scrollTo(0, 0); M.focus({ preventScroll: true }); } else if (keep) [].some.call(M.querySelectorAll("button"), function (b) { if ((b.getAttribute("aria-label") || b.textContent) === keep && !b.disabled) { b.focus({ preventScroll: true }); return true; } return false; }); }
   load(); draw();
 }
 

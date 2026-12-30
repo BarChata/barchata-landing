@@ -4,7 +4,7 @@ const { esc, js, shell, by, URL_, API, ANON } = require("./book.js").kit;
 const CHANGE = API.replace(/\/site$/, "/change");
 
 const CSS = `<style>.when{font-size:42px;line-height:1.02;letter-spacing:-.035em}.act{display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:10px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:left;text-decoration:none}.act svg{flex:none}.act b{display:block;font-size:17px}.act small{display:block;font-size:14.5px;color:var(--mute)}
-.said{padding:13px 16px;border-radius:14px;background:var(--card);border:1px solid var(--ink);font-weight:600}.rows{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:6px}.rows div{display:flex;justify-content:space-between;gap:16px}.rows b{text-align:right;overflow-wrap:anywhere}@media(max-width:350px){.when{font-size:34px}}</style>`;
+.said{padding:13px 16px;border-radius:14px;background:var(--card);border:1px solid var(--ink);font-weight:600}.rows{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:6px}.rows div{display:flex;justify-content:space-between;gap:16px}.rows b{text-align:right;overflow-wrap:anywhere}.sw{flex:none;margin-left:auto;width:50px;height:30px;border-radius:99px;background:var(--mute);position:relative}.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .15s}[aria-checked=true] .sw{background:var(--ink)}[aria-checked=true] .sw:after{transform:translateX(20px)}@media(prefers-reduced-motion:reduce){.sw:after{transition:none}}@media(max-width:350px){.when{font-size:34px}}</style>`;
 
 function page(d, code) {
   const v = d.venue || {}, accent = /^#[0-9a-fA-F]{6}$/.test(v.colour || "") ? v.colour : "#16150F";
@@ -28,7 +28,7 @@ function client(D, code, U, K, CHANGE) {
   // open on the days around the booking they already have
   function near() { var d = add(D.date, -3); return d < D.today ? D.today : d; }
   var V = D.venue, view = "home", said = "", note = "", from = near(), day = D.date, time = null, got = {}, look = 0, run = 0, state = "wait", busy = false;
-  var icon = { move: "M4 9h15M15 5l4 4-4 4M20 17H9", cancel: "M18 6L6 18M6 6l12 12", late: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", map: "M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" };
+  var icon = { move: "M4 9h15M15 5l4 4-4 4M20 17H9", cancel: "M18 6L6 18M6 6l12 12", bell: "M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0", late: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", map: "M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" };
   var go = function (v) { view = v; try { history.pushState({ v: v }, ""); } catch (e) { /* fine without */ } draw(true); };
   try { history.replaceState({ v: "home" }, ""); } catch (e) { /* fine without */ }
   window.addEventListener("popstate", function (e) { if (busy) return; view = (e.state && e.state.v) || "home"; if ((view === "move" && !D.move) || (view === "cancel" && !D.cancel)) view = "home"; draw(true); });
@@ -49,6 +49,9 @@ function client(D, code, U, K, CHANGE) {
     if (D.state === "here") put(M, el("p", "You're checked in. They know you're here."));
     if ((D.state === "booked" || D.state === "past") && D.soon) put(M, act("late", D.state === "past" ? "I'm here" : "I'm here, or running late", "Let them know", "/here/" + encodeURIComponent(D.ref)));
     if (D.move) put(M, act("move", "Move it", D.late ? "It's close, so you can move it one time" : "Pick another day or time", function () { note = ""; if (state !== "ok") load(); go("move"); }));
+    if (D.sooner != null && (D.state === "booked" || D.state === "asked")) { var w = act("bell", "Tell me if a sooner time opens", D.sooner ? "On. You'll get a message, and the first yes gets it" : "We message you when someone cancels", function () {
+      if (busy) return; busy = true; rpc("mine_sooner", { p_code: code, p_on: !D.sooner }).then(function (on) { D.sooner = !!on; note = ""; }).catch(function () { note = "That didn't go through. Try again."; }).then(function () { busy = false; draw(); var x = M.querySelector("[role=switch]"); if (x) x.focus({ preventScroll: true }); });
+    }); w.setAttribute("role", "switch"); w.setAttribute("aria-checked", String(!!D.sooner)); put(w, el("i", null, "sw")); put(M, w); alert1(); }
     if (D.cancel) put(M, act("cancel", D.state === "asked" ? "Cancel my request" : "Cancel", "Frees the spot for someone else", function () { note = ""; go("cancel"); }));
     if ((D.state === "booked" || D.state === "asked") && D.deposit && !D.cancel) put(M, call("You paid a deposit, so to cancel, call us at "));
     else if (D.why === "moved") put(M, call("This booking can't be moved online again. To move it, call us at "));
