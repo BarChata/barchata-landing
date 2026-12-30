@@ -157,6 +157,7 @@ function client(C, U, K, API) {
       else { a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(w + " at " + C.name) + "&dates=" + s + "/" + z + "&details=" + encodeURIComponent("Booking " + j.ref) + "&location=" + encodeURIComponent(C.where); a.target = "_blank"; a.rel = "noopener"; }
       put(E, a);
     }
+    if (j.code) { var ch = el("a", "Move or cancel it", "b"); ch.href = "/booking/" + j.code; put(E, ch); }
     put(E, btn("Book another", "b", function () { location.reload(); })); put(M, E); B.hidden = true;
   }
   function bar(back, t, f, off) { B.textContent = ""; B.hidden = false; if (back) put(B, btn("Back", "b", back)); var g = btn(t, "b go", f); g.disabled = !!off; put(B, g); }
@@ -178,3 +179,4 @@ module.exports = async (req, res) => {
   } catch (e) { console.error("booking page", e); return sorry(502, "This page didn't load", "Try again in a moment."); }
 };
 module.exports.page = page;
+module.exports.kit = { esc, js, shell, by, URL_, API, ANON };
