@@ -21,7 +21,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;backgroun
 .top{display:flex;align-items:center;gap:12px;padding:18px 20px 14px}.top>img,.top>i{flex:none;width:46px;height:46px;border-radius:12px;object-fit:cover;background:var(--card)}.top>i{display:grid;place-items:center;background:var(--a);color:var(--on);font-style:normal;font-weight:800;font-size:20px}.top>div{flex:1;min-width:0}.top b{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.top small{font-size:14px;color:var(--mute)}
 .top button{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
 main{flex:1;padding:6px 20px 24px;display:flex;flex-direction:column;gap:16px}main:focus{outline:0}h1{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em;text-wrap:balance}h2{font-size:17px;line-height:1.3;margin-top:6px}.m{color:var(--mute)}
-.svc{border-top:1px solid var(--line)}.svc button{width:100%;display:flex;align-items:center;gap:14px;min-height:66px;padding:10px 2px;border-bottom:1px solid var(--line);text-align:left}.svc i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--mute)}.svc [aria-checked=true] i{border:7px solid var(--ink)}.svc span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:17px}.svc small{display:block;font-size:14.5px;font-weight:400;color:var(--mute)}.svc em{font-style:normal;font-weight:700;font-size:17px}
+.svc{border-top:1px solid var(--line)}.svc button{width:100%;display:flex;align-items:center;gap:14px;min-height:66px;padding:10px 2px;border-bottom:1px solid var(--line);text-align:left}.svc i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--mute)}.svc [aria-checked=true] i{border:7px solid var(--ink)}.svc.many i{border-radius:7px}.svc.many [aria-checked=true] i{border:2px solid var(--ink);background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7L10 17l-5-5'/%3E%3C/svg%3E") center/16px no-repeat}[data-mode=dark] .svc.many [aria-checked=true] i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7L10 17l-5-5'/%3E%3C/svg%3E")}.svc span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:17px}.svc small{display:block;font-size:14.5px;font-weight:400;color:var(--mute)}.svc em{font-style:normal;font-weight:700;font-size:17px}
 .pick{display:flex;flex-wrap:wrap;gap:8px}.pick button,.days button,.times button{border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;min-height:46px;padding:0 18px}.pick.n button{min-width:54px;padding:0 10px}[aria-checked=true],[aria-pressed=true]{border-color:var(--ink)}.pick [aria-checked=true],.days [aria-pressed=true],.times [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mon{display:flex;align-items:center;gap:8px}.mon b{flex:1;font-size:17px}.mon button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}.mon button:disabled{opacity:.35;cursor:default}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.days button{min-height:68px;padding:0;border-radius:14px;border-color:transparent;background:none}.days small{display:block;font-size:13px;font-weight:400}.days b{font-size:19px}.days button:disabled{opacity:.38;cursor:default}.days button:disabled b{font-weight:400}.days button:not(:disabled):not([aria-pressed=true]){background:var(--card);border-color:var(--line)}
@@ -40,7 +40,7 @@ const by = `<div class="by"><a href="https://barchata.com"><img src="/assets/bar
 function page(d, slug) {
   const b = d.book, svc = b.services || [], who = b.who || [], accent = /^#[0-9a-f]{6}$/i.test(d.colour || "") ? d.colour : "#16150F";
   const where = [d.address, d.city].filter(Boolean).filter((x, i, a) => !i || !String(a[0]).toLowerCase().includes(String(x).toLowerCase())).join(", ");
-  const cfg = { slug: "book/" + slug, name: d.name, where, phone: d.phone || "", t: !!b.tables, max: Math.min(b.seats || 8, 12), s: svc.map((x) => ({ i: x.id, n: x.name, m: x.minutes, p: x.price_cents })), w: who.map((x) => ({ i: x.id, n: x.name, s: x.item_ids })), place: who.length > 0 && who.every((x) => x.kind === "place"), go: !!b.travel && !who.some((x) => x.kind === "person"), d: b.today, l: b.last, now: !!b.now, fill: !!d.fill, policy: b.policy || "" };
+  const cfg = { slug: "book/" + slug, name: d.name, where, phone: d.phone || "", t: !!b.tables, max: Math.min(b.seats || 8, 12), s: svc.map((x) => ({ i: x.id, n: x.name, m: x.minutes, p: x.price_cents, g: (x.options || []).map((g) => ({ i: g.id, n: g.name, a: g.min, z: g.max, o: g.o })) })), w: who.map((x) => ({ i: x.id, n: x.name, s: x.item_ids, own: x.own || null })), place: who.length > 0 && who.every((x) => x.kind === "place"), go: !!b.travel && !who.some((x) => x.kind === "person"), d: b.today, l: b.last, now: !!b.now, fill: !!d.fill, policy: b.policy || "" };
   // black on dark would vanish, so a business with no colour of its own gets the page's ink instead
   const plain = accent === "#16150F" ? "<style>:root{--a:var(--ink);--on:var(--bg)}</style>" : "";
   const logo = /^https:\/\//.test(d.logo || "") ? `<img src="${esc(d.logo)}" alt="">` : `<i aria-hidden="true">${esc((String(d.name || "B").match(/[\p{L}\p{N}]/u) || ["B"])[0].toUpperCase())}</i>`;
@@ -59,14 +59,24 @@ function client(C, U, K, API) {
   var utc = function (d) { return new Date(d + "T00:00:00Z"); }, add = function (d, n) { return new Date(utc(d).getTime() + n * 864e5).toISOString().slice(0, 10); }, say = function (d, o) { o.timeZone = "UTC"; return utc(d).toLocaleDateString("en-CA", o); };
   var clock = function (t) { var h = +t.slice(0, 2); return ((h + 11) % 12 + 1) + ":" + t.slice(3) + (h % 24 < 12 ? " AM" : " PM"); }, long = function (m) { return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : ""); }, cash = function (c) { return c ? "$" + (c / 100).toFixed(c % 100 ? 2 : 0) : ""; };
   var full = function (d) { return say(d, { weekday: "long", month: "long", day: "numeric" }); };
-  var ask1 = C.t || C.s.length > 1 || C.w.length > 1; // with one service and one person there is nothing to choose
-  var st = { step: ask1 ? 1 : 2, item: C.s.length ? C.s[0].i : null, who: C.w.length === 1 ? C.w[0].i : null, party: Math.min(2, C.max), from: C.d, day: null, time: null }, F = { n: "", c: "", a: "", o: "", w: "" }, got = {}, run = 0, look = 0, state = "wait", all = false, note = "", sending = false, made = null, part = "any", wanted = null;
-  var svc = function () { return C.s.filter(function (x) { return x.i === st.item; })[0]; }, who = function () { return C.w.filter(function (x) { return x.i === st.who; })[0]; }, does = function (w) { return !w.s || !st.item || w.s.indexOf(st.item) >= 0; };
-  var what = function () { return (C.t ? "Table for " + st.party : svc() ? svc().n : "Your booking") + (who() ? " with " + who().n : ""); };
+  var ask1 = C.t || C.s.length > 1 || C.w.length > 1, start = ask1 ? 1 : C.s.length && C.s[0].g.length ? 7 : 2; // with one service and one person there is nothing to choose
+  var st = { step: start, items: C.s.length ? [C.s[0].i] : [], opts: {}, many: false, who: C.w.length === 1 ? C.w[0].i : null, party: Math.min(2, C.max), from: C.d, day: null, time: null }, F = { n: "", c: "", a: "", o: "", w: "" }, got = {}, run = 0, look = 0, state = "wait", all = false, note = "", sending = false, made = null, part = "any", wanted = null;
+  var picked = function () { return st.items.map(function (i) { return C.s.filter(function (x) { return x.i === i; })[0]; }).filter(Boolean); }, who = function () { return C.w.filter(function (x) { return x.i === st.who; })[0]; }, does = function (w) { return !w.s || st.items.every(function (i) { return w.s.indexOf(i) >= 0; }); };
+  // the option groups for what they picked; the same group on two services shows once
+  var groups = function () { var seen = {}, out = []; picked().forEach(function (x) { x.g.forEach(function (g) { if (!seen[g.i]) { seen[g.i] = 1; out.push(g); } }); }); return out; };
+  var chosen = function () { var out = []; groups().forEach(function (g) { g.o.forEach(function (o) { if (st.opts[o.id]) out.push(o); }); }); return out; };
+  var missing = function () { return groups().filter(function (g) { return g.o.filter(function (o) { return st.opts[o.id]; }).length < g.a; })[0]; };
+  // comes with it: picked to begin with
+  var fresh = function () { var keep = st.opts; st.opts = {}; groups().forEach(function (g) { var had = g.o.filter(function (o) { return keep[o.id]; }); (had.length ? had : g.o.filter(function (o) { return o.d; })).forEach(function (o) { st.opts[o.id] = true; }); }); };
+  var add2 = function (w) { var m = 0, p = 0; picked().forEach(function (x) { var o = w && w.own && w.own[x.i] || {}; m += o.m || x.m; p += o.p != null ? o.p : x.p || 0; }); chosen().forEach(function (o) { m += o.m; p += o.p; }); return { m: m, p: p }; };
+  // how long and how much; "from" when it depends on the person
+  var total = function () { if (!st.items.length) return ""; var l = (who() ? [who()] : C.w.length ? C.w.filter(does) : [null]).map(add2); if (!l.length) l = [add2(null)]; var m = l.map(function (x) { return x.m; }), p = l.map(function (x) { return x.p; }), lm = Math.min.apply(0, m), lp = Math.min.apply(0, p); return long(lm) + (Math.max.apply(0, m) > lm ? " or more" : "") + (lp || Math.max.apply(0, p) ? ", " + (Math.max.apply(0, p) > lp ? "from " : "") + (cash(lp) || "$0") : ""); };
+  var name1 = function () { return C.t ? "Table for " + st.party : picked().map(function (x) { return x.n; }).join(" + ") || "Your booking"; }, full1 = function () { var seen = {}; return C.t ? name1() : picked().map(function (x) { var l = []; x.g.forEach(function (g) { if (seen[g.i]) return; seen[g.i] = 1; g.o.forEach(function (o) { if (st.opts[o.id] && !(o.d && !o.p && !o.m)) l.push(o.n); }); }); return x.n + (l.length ? " (" + l.join(", ") + ")" : ""); }).join(" + ") || "Your booking"; };
+  var what = function () { return full1() + (who() ? " with " + who().n : ""); };
   // the phone's back button goes back a question, not off the page
   var step = function (n) { st.step = n; try { history.pushState({ s: n }, ""); } catch (e) { /* fine without */ } draw(true); };
   try { history.replaceState({ s: st.step }, ""); } catch (e) { /* fine without */ }
-  window.addEventListener("popstate", function (e) { if (sending) return; if (made) { location.reload(); return; } st.step = Math.max(ask1 ? 1 : 2, (e.state && e.state.s) || 1); if (st.step === 3 && !st.time) st.step = 2; draw(true); });
+  window.addEventListener("popstate", function (e) { if (sending) return; if (made) { location.reload(); return; } st.step = (e.state && e.state.s) || start; if (st.step === 3 && !st.time) st.step = 2; draw(true); });
   var changed = function () { got = {}; st.from = C.d; st.day = st.time = null; look = 0; load(); };
 
   function radios(box, list, on, pick) {
@@ -80,7 +90,7 @@ function client(C, U, K, API) {
 
   function load() {
     var mine = ++run; state = "wait";
-    fetch(U + "/rest/v1/rpc/site_book_times", { method: "POST", headers: { "Content-Type": "application/json", apikey: K, Authorization: "Bearer " + K }, body: JSON.stringify({ p_slug: C.slug, p_host: null, p_item: st.item, p_party: C.t ? st.party : 1, p_who: st.who, p_from: st.from, p_days: 7, p_preview: null }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+    fetch(U + "/rest/v1/rpc/site_visit_times", { method: "POST", headers: { "Content-Type": "application/json", apikey: K, Authorization: "Bearer " + K }, body: JSON.stringify({ p_slug: C.slug, p_host: null, p: { items: st.items, options: chosen().map(function (o) { return o.id; }), party: C.t ? st.party : 1, who: st.who, from: st.from, days: 7 } }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       if (mine !== run) return; if (!j) throw 0;
       j.days.forEach(function (d) { got[d.date] = d.times; });
       var open = []; for (var i = 0; i < 7; i++) if ((got[add(st.from, i)] || []).length) open.push(add(st.from, i));
@@ -95,20 +105,36 @@ function client(C, U, K, API) {
     put(M, el("h1", C.t ? "How many people?" : C.s.length ? "What would you like?" : C.place ? "Which one?" : "With who?"));
     if (C.t) { var n = []; for (var i = 1; i <= C.max; i++) n.push({ v: i, n: String(i) }); put(M, named(radios(el("div", null, "pick n"), n, st.party, function (v) { st.party = v; changed(); }), "How many people")); if (C.phone) put(M, call("More than " + C.max + "? Call us at ")); }
     if (C.s.length) {
-      var L = all || C.s.length < 9 ? C.s : C.s.filter(function (x, k) { return k < 7 || x.i === st.item; });
-      put(M, named(radios(el("div", null, "svc"), L.map(function (x) { var s = el("div"), t = el("span", x.n); put(t, el("small", long(x.m))); put(s, el("i"), t, x.p ? el("em", cash(x.p)) : null); return { v: x.i, node: s }; }), st.item, function (v) { st.item = v; if (who() && !does(who())) st.who = null; changed(); }), "Services"));
+      var L = all || C.s.length < 9 ? C.s : C.s.filter(function (x, k) { return k < 7 || st.items.indexOf(x.i) >= 0; });
+      var take = function (v) { var i = st.items.indexOf(v); if (!st.many) st.items = [v]; else if (i < 0) { if (st.items.length < 4) st.items.push(v); } else if (st.items.length > 1) st.items.splice(i, 1); fresh(); if (who() && !does(who())) st.who = null; changed(); };
+      if (st.many) put(M, el("p", "Pick up to 4. We book them one after the other.", "m"));
+      var face = function (x) { var t = el("span", x.n); put(t, el("small", long(x.m))); return [el("i"), t, x.p ? el("em", cash(x.p)) : null]; };
+      put(M, named(st.many ? ticks(L.map(function (x) { return { v: x.i, on: st.items.indexOf(x.i) >= 0, face: face(x) }; }), take, "svc many") : radios(el("div", null, "svc"), L.map(function (x) { var s = el("div"); put.apply(null, [s].concat(face(x))); return { v: x.i, node: s }; }), st.items[0], take), "Services"));
       if (L.length < C.s.length) put(M, btn("Show all " + C.s.length, "b", function () { all = true; draw(); }));
+      if (C.s.length > 1) put(M, btn(st.many ? "Just one service" : "Book more than one service", "b", function () { st.many = !st.many; if (!st.many) { st.items = st.items.slice(0, 1); fresh(); changed(); } draw(); }));
     }
     var W = C.w.filter(does);
     if (C.w.length > 1 && W.length) { if (C.s.length || C.t) put(M, el("h2", C.place ? "Which one?" : "With who?")); put(M, named(radios(el("div", null, "pick"), [{ v: null, n: C.place ? "Any" : "Anyone" }].concat(W.map(function (x) { return { v: x.i, n: x.n }; })), st.who, function (v) { st.who = v; changed(); }), C.place ? "Which one" : "With who")); }
-    bar(null, "See open times", function () { step(2); });
+    if (groups().length) bar(null, "Next", function () { step(7); }); else bar(null, "See open times", function () { step(2); });
+  }
+  // rows you can tick on and off
+  function ticks(list, pick, cls) { var box = el("div", null, cls); box.setAttribute("role", "group"); list.forEach(function (x) { var b = btn(null, null, function () { pick(x.v); draw(); }); put.apply(null, [b].concat(x.face)); b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", String(!!x.on)); b.dataset.k = x.v; put(box, b); }); return box; }
+  function seven() {
+    put(M, el("h1", "Make it yours"), el("p", what() + ", " + total(), "m"));
+    groups().forEach(function (g) {
+      var one = g.z === 1, put1 = function (v) { var was = st.opts[v], n = g.o.filter(function (o) { return st.opts[o.id]; }).length; if (one) { g.o.forEach(function (o) { delete st.opts[o.id]; }); if (!was || g.a) st.opts[v] = true; } else if (was) delete st.opts[v]; else if (!g.z || n < g.z) st.opts[v] = true; changed(); };
+      var face = function (o) { var t = el("span", o.n); if (o.m) put(t, el("small", "+" + long(o.m))); return [el("i"), t, el("em", o.p ? "+" + cash(o.p) : o.d ? "Included" : "")]; }, on = g.o.filter(function (o) { return st.opts[o.id]; })[0];
+      put(M, el("h2", g.n + (g.a ? "" : " (optional)"))); if (!one && g.z) put(M, el("p", "Pick up to " + g.z + ".", "fine"));
+      put(M, named(one && g.a ? radios(el("div", null, "svc"), g.o.map(function (o) { var s = el("div"); put.apply(null, [s].concat(face(o))); return { v: o.id, node: s }; }), on ? on.id : null, put1) : ticks(g.o.map(function (o) { return { v: o.id, on: st.opts[o.id], face: face(o) }; }), put1, "svc many"), g.n));
+    });
+    var no = missing(); bar(ask1 ? function () { history.back(); } : null, no ? "Choose " + no.n.toLowerCase() : "See open times", function () { step(2); }, !!no);
   }
   function call(t) { var p = el("p", t, "m"), a = el("a", C.phone); a.href = "tel:" + C.phone.replace(/[^\d+]/g, ""); a.style.cssText = "font-weight:700;white-space:nowrap"; return put(p, a, document.createTextNode(".")); }
 
   function two() {
     put(M, el("h1", "When works?"));
     if (note) { var q = el("p", note, "err"); q.setAttribute("role", "alert"); put(M, q); }
-    if (!ask1 && svc()) put(M, el("p", what() + ", " + long(svc().m) + (svc().p ? ", " + cash(svc().p) : ""), "m"));
+    if (st.items.length) put(M, el("p", what() + ", " + total(), "m"));
     var last = add(st.from, 6), m1 = say(st.from, { month: "long" }), m2 = say(last, { month: "long" }), h = el("div", null, "mon"), go = function (n) { return function () { st.from = add(st.from, n); if (st.from < C.d) st.from = C.d; look = -1; st.day = st.time = null; load(); draw(); }; };
     var a = btn("‹", null, go(-7)), z = btn("›", null, go(7)); a.setAttribute("aria-label", "Earlier days"); z.setAttribute("aria-label", "Later days"); a.disabled = st.from <= C.d; z.disabled = add(st.from, 7) > C.l;
     put(M, put(h, el("b", m1 === m2 ? m1 : m1 + " and " + m2), a, z));
@@ -120,11 +146,11 @@ function client(C, U, K, API) {
     else if (!st.day) { put(T, el("p", look > 0 ? "Nothing is open online right now." : "Nothing is open these days.", "m")); if (who() && C.w.length > 1) put(T, btn(C.place ? "Try any" : "Try anyone", "b", function () { st.who = null; changed(); draw(); })); else if (C.phone) put(T, call("Call us at ")); }
     else [["Morning", "00:00", "12:00"], ["Afternoon", "12:00", "17:00"], ["Evening", "17:00", "99:00"]].forEach(function (g) { var l = got[st.day].filter(function (t) { return t >= g[1] && t < g[2]; }); if (!l.length) return; var x = el("div", null, "times"); l.forEach(function (t) { var b = btn(clock(t), null, function () { st.time = t; note = ""; draw(); }); b.setAttribute("aria-pressed", t === st.time); put(x, b); }); put(T, el("h2", g[0]), x); });
     if (C.fill && state === "ok") put(M, btn("None of these work? Tell me if a time opens", "b", function () { step(5); }));
-    bar(ask1 ? function () { history.back(); } : null, st.time ? "Take " + clock(st.time) : "Pick a time", function () { note = ""; step(3); }, !st.time);
+    bar(start !== 2 ? function () { history.back(); } : null, st.time ? "Take " + clock(st.time) : "Pick a time", function () { note = ""; step(3); }, !st.time);
   }
 
   function three() {
-    put(M, el("h1", full(st.day) + " at " + clock(st.time)), el("p", what() + (svc() && svc().p ? ", " + cash(svc().p) : ""), "m"));
+    put(M, el("h1", full(st.day) + " at " + clock(st.time)), el("p", what() + (st.items.length ? ", " + total() : ""), "m"));
     var f = el("form"); f.noValidate = true; f.id = "f"; f.style.cssText = "display:grid;gap:14px";
     var field = function (k, t, tag, o) { var l = el("label", t), i = el(tag || "input"); i.value = F[k]; i.name = k; for (var x in o) i.setAttribute(x, o[x]); i.oninput = function () { F[k] = i.value; }; put(l, i); put(f, l); return l; };
     field("n", "Your name", null, { autocomplete: "name", maxlength: 60 }); field("c", "Mobile or email", null, { autocomplete: "on", maxlength: 160, autocapitalize: "off", spellcheck: "false" });
@@ -141,7 +167,7 @@ function client(C, U, K, API) {
     if (mail ? !/^\S+@\S+\.\S{2,}$/.test(c) : dg.length < 10 || dg.length > 15) return bad(mail ? "Check your email." : "Check your mobile number, or use your email.", "c");
     if (C.go && F.a.trim().length < 5) return bad("Add the address we should come to.", "a");
     sending = true; var g = B.querySelector(".go"), t = g.textContent, bk = B.querySelector(".b:not(.go)"); g.disabled = true; if (bk) bk.disabled = true; g.textContent = C.now ? "Booking…" : "Sending…";
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: C.slug, item: st.item, who: st.who, party: C.t ? st.party : 1, date: st.day, time: st.time, name: n, phone: mail ? "" : c, email: mail ? c : "", address: F.a.trim(), note: F.o.trim(), web: F.w }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var x = new Error(j.message || ""); x.taken = j.taken; x.ours = !!j.message; throw x; } return j; }); }).then(function (j) { sending = false; made = j; step(4); }).catch(function (x) {
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: C.slug, items: st.items, options: chosen().map(function (o) { return o.id; }), who: st.who, party: C.t ? st.party : 1, date: st.day, time: st.time, name: n, phone: mail ? "" : c, email: mail ? c : "", address: F.a.trim(), note: F.o.trim(), web: F.w }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var x = new Error(j.message || ""); x.taken = j.taken; x.ours = !!j.message; throw x; } return j; }); }).then(function (j) { sending = false; made = j; step(4); }).catch(function (x) {
       sending = false; g.disabled = false; if (bk) bk.disabled = false; g.textContent = t;
       if (x.taken) { note = x.message; st.time = null; got = {}; look = -1; load(); history.back(); } else e.textContent = x.ours ? x.message : "That didn't go through. Check your internet and try again.";
     });
@@ -158,7 +184,7 @@ function client(C, U, K, API) {
       ev.preventDefault(); if (sending) return; e.textContent = ""; var n = F.n.trim(), c = F.c.trim(), mail = c.indexOf("@") >= 0, bad = function (t, k) { e.textContent = t; f.elements[k].focus(); };
       if (n.length < 2) return bad("Type your name.", "n"); if (mail ? !/^\S+@\S+\.\S{2,}$/.test(c) : c.replace(/\D/g, "").length < 10) return bad("Check your mobile number or email.", "c");
       sending = true; var g = B.querySelector(".go"), k = B.querySelector(".b:not(.go)"); g.disabled = k.disabled = true; g.textContent = "Saving…";
-      fetch(API.replace(/\/site$/, "/spot"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "want", slug: C.slug, item: st.item, who: st.who, party: C.t ? st.party : 1, part: part, name: n, phone: mail ? "" : c, email: mail ? c : "", web: F.w }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || ""); return j; }); }).then(function (j) { sending = false; wanted = j.to; try { history.replaceState({ s: 2 }, ""); } catch (x) { /* fine without */ } st.step = 6; draw(true); }).catch(function (x) { sending = false; g.disabled = k.disabled = false; g.textContent = "Tell me"; e.textContent = x.message && x.message !== "Failed to fetch" && !/network|load failed/i.test(x.message) ? x.message : "That didn't go through. Check your internet and try again."; });
+      fetch(API.replace(/\/site$/, "/spot"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "want", slug: C.slug, items: st.items, options: chosen().map(function (o) { return o.id; }), who: st.who, party: C.t ? st.party : 1, part: part, name: n, phone: mail ? "" : c, email: mail ? c : "", web: F.w }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || ""); return j; }); }).then(function (j) { sending = false; wanted = j.to; try { history.replaceState({ s: 2 }, ""); } catch (x) { /* fine without */ } st.step = 6; draw(true); }).catch(function (x) { sending = false; g.disabled = k.disabled = false; g.textContent = "Tell me"; e.textContent = x.message && x.message !== "Failed to fetch" && !/network|load failed/i.test(x.message) ? x.message : "That didn't go through. Check your internet and try again."; });
     };
     put(M, f); bar(function () { history.back(); }, "Tell me", function () { s.click(); });
   }
@@ -169,7 +195,7 @@ function client(C, U, K, API) {
 
   function done() {
     var j = made, k = el("div", null, "ok"), E = el("div", null, "end"); k.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
-    var w = (C.t ? "Table for " + st.party : svc() ? svc().n : "Booking"), first = F.n.trim().split(/\s+/)[0], l = el("p", full(j.date) + " at " + clock(j.time), "w"); put(l, el("br"), document.createTextNode(w + (j.with ? " with " + j.with : "")));
+    var w = C.t || st.items.length ? full1() : "Booking", first = F.n.trim().split(/\s+/)[0], l = el("p", full(j.date) + " at " + clock(j.time), "w"); put(l, el("br"), document.createTextNode(w + (j.with ? " with " + j.with : "")));
     var sent = j.sent === "text" ? "We texted you the details." : j.sent ? "We emailed you the details." : "";
     put(E, k, el("h1", j.confirmed ? "You're booked, " + first : "Request sent, " + first), l, el("p", (j.confirmed ? sent || "Take a screenshot so you have the details." : C.name + " will confirm it soon. " + sent) + " Booking number " + j.ref.replace(/-/g, "\u2011") + ".", "m"));
     if (j.confirmed) {
@@ -182,8 +208,8 @@ function client(C, U, K, API) {
     put(E, btn("Book another", "b", function () { location.reload(); })); put(M, E); B.hidden = true;
   }
   function bar(back, t, f, off) { B.textContent = ""; B.hidden = false; if (back) put(B, btn("Back", "b", back)); var g = btn(t, "b go", f); g.disabled = !!off; put(B, g); }
-  function draw(moved) { var id = document.activeElement, keep = !moved && id && M.contains(id) ? id.getAttribute("aria-label") || id.textContent : null; M.textContent = ""; [null, one, two, three, done, want, wantDone][st.step](); if (moved) { window.scrollTo(0, 0); M.focus({ preventScroll: true }); } else if (keep) [].some.call(M.querySelectorAll("button"), function (b) { if ((b.getAttribute("aria-label") || b.textContent) === keep && !b.disabled) { b.focus({ preventScroll: true }); return true; } return false; }); }
-  load(); draw();
+  function draw(moved) { var id = document.activeElement, keep = !moved && id && M.contains(id) ? id.getAttribute("aria-label") || id.textContent : null; M.textContent = ""; [null, one, two, three, done, want, wantDone, seven][st.step](); if (moved) { window.scrollTo(0, 0); M.focus({ preventScroll: true }); } else if (keep) [].some.call(M.querySelectorAll("button"), function (b) { if ((b.getAttribute("aria-label") || b.textContent) === keep && !b.disabled) { b.focus({ preventScroll: true }); return true; } return false; }); }
+  fresh(); load(); draw();
 }
 
 module.exports = async (req, res) => {
